@@ -615,12 +615,26 @@ document.addEventListener("change", (e) => {
 });
 
 // 計算に渡す日ごとの天気。気温が空の日は null（その日は「行動中の平均気温（登山口）」を使う）。
+// 毎時の値（2026-10-04）は「その日の値 − 取得した値」の差を全体に足して渡す。利用者が直した
+// 差（1日目から全日に広げた差を含む）も毎時に入る。気温を消した日は毎時の値も渡さない。
 function weatherFormValues() {
   if (!dayWeather) return {};
+  const hourlyT = dayWeather.map(d => {
+    if (!d.T_hourly || d.T_air == null || d.T_fetched == null) return [];
+    const off = d.T_air - d.T_fetched;
+    return d.T_hourly.map(x => Math.round((x + off) * 100) / 100);
+  });
+  const hourlyRH = dayWeather.map((d, i) => {
+    if (!hourlyT[i].length || !d.RH_hourly) return [];
+    const off = (d.RH == null || d.RH_fetched == null) ? 0 : d.RH - d.RH_fetched;
+    return d.RH_hourly.map(x => Math.min(1, Math.max(0.01, Math.round((x + off) * 1000) / 1000)));
+  });
   return {
     day_T_air: dayWeather.map(d => d.T_air),
     day_RH: dayWeather.map(d => d.RH),
     day_T_air_elevation: dayWeather.map(d => d.elevation_m),
+    day_hourly_T_air: hourlyT.map((t, i) => (t.length && hourlyRH[i].length) ? t : []),
+    day_hourly_RH: hourlyRH.map((r, i) => (r.length && hourlyT[i].length) ? r : []),
   };
 }
 
