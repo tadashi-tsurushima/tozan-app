@@ -1,0 +1,709 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>登山エネルギーモデル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F5F1; --card:#FFFFFF; --ink:#17293D; --sub:#4A5766;
+  --graphite:#6B7480; --rule:#D8D5CD; --ascent:#B4552F; --descent:#35707F; --third:#7A67B3;
+  --ascent-fill:rgba(180,85,47,.14); --descent-fill:rgba(53,112,127,.14);
+  --grid:rgba(23,41,61,.10);
+  --meas:var(--descent); --model:var(--ascent); --terrain:rgba(23,41,61,.08); --rest:rgba(122,103,179,.14);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#10151C; --card:#161D26; --ink:#E6E9ED; --sub:#A6B0BC;
+    --graphite:#8892A0; --rule:#2A3440; --ascent:#E08A5F; --descent:#63A8B8; --third:#A999DD;
+    --ascent-fill:rgba(224,138,95,.16); --descent-fill:rgba(99,168,184,.16);
+    --grid:rgba(230,233,237,.12);
+    --terrain:rgba(230,233,237,.08); --rest:rgba(169,153,221,.16);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#10151C; --card:#161D26; --ink:#E6E9ED; --sub:#A6B0BC;
+  --graphite:#8892A0; --rule:#2A3440; --ascent:#E08A5F; --descent:#63A8B8; --third:#A999DD;
+  --ascent-fill:rgba(224,138,95,.16); --descent-fill:rgba(99,168,184,.16);
+  --grid:rgba(230,233,237,.12);
+  --terrain:rgba(230,233,237,.08); --rest:rgba(169,153,221,.16);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:"Zen Kaku Gothic New",system-ui,sans-serif;
+  font-size:15px; line-height:1.85; letter-spacing:.01em;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 16px 80px}
+header{padding:52px 0 28px; border-bottom:2px solid var(--ink)}
+.kicker{font-family:"Barlow Condensed",sans-serif; font-weight:600; letter-spacing:.20em; text-transform:uppercase; font-size:13px; color:var(--ascent); margin:0 0 10px}
+h1{font-family:"Barlow Condensed","Zen Kaku Gothic New",sans-serif; font-weight:600; font-size:clamp(32px,8vw,52px); line-height:1.12; margin:0 0 14px; letter-spacing:.01em; text-wrap:balance}
+.lede{font-size:16px; color:var(--sub); margin:0; max-width:56ch}
+.stamp{margin-top:20px; font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--graphite); letter-spacing:.02em; line-height:1.7}
+section{padding-top:42px}
+h2{font-family:"Barlow Condensed","Zen Kaku Gothic New",sans-serif; font-weight:600; font-size:25px; line-height:1.3; margin:0; display:flex; align-items:baseline; gap:12px; text-wrap:balance}
+h2 .num{font-family:"IBM Plex Mono",monospace; font-size:13px; font-weight:500; color:var(--ascent); letter-spacing:.06em; flex:none}
+.h2rule{height:1px; background:var(--rule); margin:14px 0 20px}
+h3{font-family:"Barlow Condensed","Zen Kaku Gothic New",sans-serif; font-weight:600; font-size:17px; margin:26px 0 8px; letter-spacing:.02em}
+p{margin:0 0 14px}
+.note{font-size:13.5px; color:var(--sub)}
+strong{font-weight:700}
+code{font-family:"IBM Plex Mono",monospace; font-size:13px}
+.eq{font-family:"IBM Plex Mono",monospace; font-size:13px; line-height:1.95; background:var(--card); border:1px solid var(--rule); border-left:3px solid var(--ascent); border-radius:3px; padding:14px 16px; margin:0 0 16px; overflow-x:auto; white-space:pre; color:var(--ink)}
+.eq .c{color:var(--graphite)}
+.eq .k{color:var(--ascent)}
+.io{display:grid; grid-template-columns:1fr; gap:14px; margin:0}
+@media(min-width:620px){.io{grid-template-columns:1fr 1fr}}
+.box{background:var(--card); border:1px solid var(--rule); border-radius:4px; padding:16px 18px}
+.box h4{font-family:"Barlow Condensed",sans-serif; font-weight:600; font-size:12px; letter-spacing:.18em; text-transform:uppercase; margin:0 0 10px; color:var(--graphite)}
+.box ul{margin:0; padding:0; list-style:none}
+.box li{font-size:14px; padding:6px 0; border-bottom:1px dotted var(--rule); display:flex; justify-content:space-between; gap:12px; align-items:baseline; line-height:1.5}
+.box li:last-child{border-bottom:0}
+.box li span{font-family:"IBM Plex Mono",monospace; font-size:12.5px; color:var(--sub); text-align:right; flex:none}
+figure{margin:22px 0 8px}
+.scroll{overflow-x:auto; -webkit-overflow-scrolling:touch}
+.scroll svg{display:block; min-width:640px; width:100%; height:auto}
+figcaption{font-size:13px; color:var(--sub); margin-top:10px; padding-top:10px; border-top:1px solid var(--rule)}
+.swipe{font-family:"IBM Plex Mono",monospace; font-size:11px; color:var(--graphite); margin:6px 0 0}
+@media(min-width:700px){.swipe{display:none}}
+svg text{font-family:"IBM Plex Mono",monospace}
+.gridline,.grid{stroke:var(--grid); stroke-width:1}
+.ztick{opacity:.7}
+.hstats{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin:16px 0 0}
+.hstats div{background:var(--card); border:1px solid var(--rule); border-radius:4px; padding:10px 14px; font-size:13px; color:var(--sub)}
+.hstats b{display:block; font-family:"IBM Plex Mono",monospace; font-size:14px; color:var(--ink); font-weight:500; font-variant-numeric:tabular-nums}
+.legend{display:flex; flex-wrap:wrap; gap:6px 18px; margin:12px 0 0; font-size:13px; color:var(--sub)}
+.legend i{display:inline-block; width:22px; height:3px; margin-right:6px; vertical-align:middle}
+.axis{stroke:var(--graphite); stroke-width:1}
+.tick{fill:var(--graphite); font-size:10.5px}
+.alab{fill:var(--graphite); font-size:10.5px; letter-spacing:.06em}
+.blab{fill:var(--sub); font-size:11px}
+.cards{display:grid; grid-template-columns:1fr; gap:12px; margin:18px 0 0}
+@media(min-width:620px){.cards{grid-template-columns:1fr 1fr}}
+.card{background:var(--card); border:1px solid var(--rule); border-radius:4px; padding:15px 17px}
+.card h5{font-family:"Barlow Condensed","Zen Kaku Gothic New",sans-serif; font-size:16px; font-weight:600; margin:0 0 6px}
+.card p{font-size:13.5px; color:var(--sub); margin:0 0 10px; line-height:1.7}
+.card p:last-child{margin-bottom:0}
+.tag{display:inline-block; font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:.04em; padding:2px 8px; border-radius:2px}
+.tag.t{background:var(--ascent-fill); color:var(--ascent)}
+.tag.h{background:var(--descent-fill); color:var(--descent)}
+.tblwrap{overflow-x:auto}
+.tbl{width:100%; border-collapse:collapse; margin:16px 0 0; font-size:13.5px; min-width:460px}
+.tbl th{font-family:"Barlow Condensed",sans-serif; font-weight:600; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--graphite); text-align:left; padding:0 12px 8px 0; border-bottom:1px solid var(--ink)}
+.tbl td{padding:9px 12px 9px 0; border-bottom:1px solid var(--rule); vertical-align:top; line-height:1.65}
+.tbl td:nth-child(2){font-family:"IBM Plex Mono",monospace; white-space:nowrap; color:var(--ascent)}
+.tbl td:last-child{padding-right:0; color:var(--sub); font-size:13px}
+.tbl.guide td:first-child{font-family:"IBM Plex Mono",monospace; color:var(--ascent); white-space:nowrap}
+.tbl.guide td:nth-child(2){font-family:inherit; white-space:normal; color:var(--ink)}
+.tbl tr.grp td{padding-top:18px; border-bottom:1px solid var(--ink); font-family:"Barlow Condensed","Zen Kaku Gothic New",sans-serif; font-weight:600; font-size:14px; color:var(--ink); letter-spacing:.04em}
+.kari{font-family:"IBM Plex Mono",monospace; font-size:10.5px; color:var(--ascent); border:1px solid var(--ascent); border-radius:2px; padding:0 5px; margin-left:6px; white-space:nowrap}
+.stats{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:20px 0 0}
+.stat{background:var(--card); border:1px solid var(--rule); border-radius:4px; padding:14px 6px; text-align:center}
+.stat b{display:block; font-family:"Barlow Condensed",sans-serif; font-weight:600; font-size:clamp(24px,6vw,32px); line-height:1.1; color:var(--ascent); font-variant-numeric:tabular-nums}
+.stat span{display:block; font-size:11px; color:var(--graphite); margin-top:5px; letter-spacing:.02em; line-height:1.4}
+.callout{background:var(--card); border:1px solid var(--rule); border-left:3px solid var(--descent); border-radius:3px; padding:14px 17px; margin:18px 0 0; font-size:14px; color:var(--sub)}
+.callout b{color:var(--ink)}
+ul.plain{margin:0 0 14px; padding-left:1.2em}
+ul.plain li{margin:0 0 6px}
+ol.refs{margin:0 0 8px; padding-left:1.6em; font-size:13.5px; line-height:1.7}
+ol.refs li{margin:0 0 10px; overflow-wrap:anywhere}
+ol.refs .ra{font-weight:700}
+ol.refs i{font-style:normal; color:var(--sub)}
+ol.refs a{color:var(--descent); font-family:"IBM Plex Mono",monospace; font-size:12.5px}
+ol.refs .ru{display:block; font-size:12.5px; color:var(--graphite)}
+.backlink{margin:0 0 18px; font-size:13px}
+.backlink a{color:var(--graphite)}
+footer{margin-top:52px; padding-top:20px; border-top:1px solid var(--rule); font-size:12.5px; color:var(--graphite); line-height:1.8}
+</style>
+
+<div class="wrap">
+
+<header>
+  <p class="backlink"><a href="help.html">← 使い方</a> ／ <a href="index.html">アプリを開く</a></p>
+  <p class="kicker">Model Overview</p>
+  <h1>登山エネルギーモデル</h1>
+  <p class="lede">GPX の座標列と、体格・装備・強度・天気の設定だけから、その人がその道を歩いたときの所要時間・心拍・燃料・発汗・筋疲労を区間ごとに積み上げる。</p>
+  <p class="stamp">概要版 ／ 2026-12-22<br>3 人・実測 33 日で検証 ― 所要時間の平均絶対誤差 5.27 %</p>
+</header>
+
+<!-- 00 -->
+<section>
+  <h2><span class="num">00</span>このモデルの考え方</h2>
+  <div class="h2rule"></div>
+  <p>登山の計画で知りたいのは、<strong>何時間かかるか</strong>と、<strong>水と食べ物をどれだけ持っていくか</strong>である。このモデルは、その二つを、これから歩くルートと自分の体から見積もる。</p>
+  <p>コースタイムや過去の記録を統計的に当てはめるのではなく、<strong>体の物理と生理を区間ごとに積み上げる</strong>。GPX の点と点の間（数十 m）ごとに、その道を進むのにどれだけのエネルギーが要るか（道のコスト）と、その人がどれだけの力を出せるか（体の上限）を比べて速さを決める。速さが決まると、そこで使っているパワーが一つに決まり、時間・心拍・糖と脂肪の減り方・体に溜まる熱と汗が、すべてこの一つのパワーから出る。区間の終わりの体の状態（体温、グリコーゲンの残り、筋の疲れ）が次の区間に引き継がれ、1 日、さらに縦走の何日かへと積み上がっていく。</p>
+  <figure>
+    <div class="scroll">
+      <svg viewBox="0 0 700 260" role="img" aria-label="モデルの計算の流れ">
+        <g class="blab">
+          <rect x="6" y="20" width="150" height="46" rx="4" fill="var(--card)" stroke="var(--graphite)"/>
+          <text x="81" y="40" text-anchor="middle" fill="var(--ink)">ルート（GPX）</text>
+          <text x="81" y="57" text-anchor="middle" class="tick">距離・標高</text>
+          <rect x="6" y="80" width="150" height="46" rx="4" fill="var(--card)" stroke="var(--graphite)"/>
+          <text x="81" y="100" text-anchor="middle" fill="var(--ink)">体</text>
+          <text x="81" y="117" text-anchor="middle" class="tick">体重・VO₂max・強度</text>
+          <rect x="6" y="140" width="150" height="46" rx="4" fill="var(--card)" stroke="var(--graphite)"/>
+          <text x="81" y="160" text-anchor="middle" fill="var(--ink)">装備と天気</text>
+          <text x="81" y="177" text-anchor="middle" class="tick">ザック・気温・日射</text>
+
+          <rect x="210" y="20" width="250" height="166" rx="4" fill="var(--ascent-fill)" stroke="var(--ascent)"/>
+          <text x="335" y="42" text-anchor="middle" fill="var(--ink)">区間ごと（数十 m）</text>
+          <text x="335" y="70" text-anchor="middle" fill="var(--ink)">道のコスト ⇔ 体の上限</text>
+          <text x="335" y="90" text-anchor="middle" class="tick">→ 速さが決まる</text>
+          <text x="335" y="118" text-anchor="middle" fill="var(--ink)">使うパワー（一つ）</text>
+          <text x="335" y="142" text-anchor="middle" class="tick">時間・心拍・燃料・熱と汗</text>
+          <text x="335" y="166" text-anchor="middle" class="tick">体温・残量・疲れを次の区間へ</text>
+
+          <rect x="514" y="20" width="180" height="76" rx="4" fill="var(--card)" stroke="var(--graphite)"/>
+          <text x="604" y="44" text-anchor="middle" fill="var(--ink)">1 日・縦走の積み上げ</text>
+          <text x="604" y="64" text-anchor="middle" class="tick">夜の回復と体重の変化</text>
+          <text x="604" y="82" text-anchor="middle" class="tick">翌日へ持ち越す</text>
+          <rect x="514" y="110" width="180" height="76" rx="4" fill="var(--descent-fill)" stroke="var(--descent)"/>
+          <text x="604" y="134" text-anchor="middle" fill="var(--ink)">計画に使う答え</text>
+          <text x="604" y="154" text-anchor="middle" class="tick">所要時間・到着時刻</text>
+          <text x="604" y="172" text-anchor="middle" class="tick">水の量・行動食</text>
+        </g>
+        <g fill="none" stroke="var(--graphite)" stroke-width="1.6">
+          <path d="M156 43 L208 70"/><path d="M156 103 L208 103"/><path d="M156 163 L208 136"/>
+          <path d="M460 70 L512 58"/><path d="M460 136 L512 148"/>
+          <path d="M335 186 C 335 230, 250 236, 230 214" stroke-dasharray="4 4"/>
+        </g>
+        <text x="335" y="246" text-anchor="middle" class="tick">次の区間へ（一歩ずつ繰り返す）</text>
+      </svg>
+    </div>
+    <p class="swipe">← 横にスクロールできます</p>
+  </figure>
+  <p>このやり方の利点は、<strong>実測の時刻を一切使わない</strong>ことにある。だから、まだ歩いたことのない道、別の人の体、暑い日と寒い日、日帰りと縦走を、同じ式と同じ定数で見積もれる。定数は文献の値か、作者の実測から決めている。</p>
+
+  <h3>このページの読み方</h3>
+  <div class="tblwrap">
+  <table class="tbl guide">
+    <thead><tr><th>節</th><th>内容</th><th>計画で効くところ</th></tr></thead>
+    <tbody>
+      <tr><td>01</td><td>入力と出力</td><td>何を入れて、何が出てくるか</td></tr>
+      <tr><td>02・03</td><td>速さの決まり方と道のコスト</td><td>所要時間</td></tr>
+      <tr><td>04</td><td>心拍</td><td>ペースのきつさの目安</td></tr>
+      <tr><td>05</td><td>燃料（糖と脂肪）と消費エネルギー</td><td>行動食、しゃりばて</td></tr>
+      <tr><td>06</td><td>疲労</td><td>縦走の 2 日目以降の遅れ</td></tr>
+      <tr><td>07</td><td>熱と発汗</td><td>持っていく水の量</td></tr>
+      <tr><td>08</td><td>実測との検証</td><td>どれくらい当たるか</td></tr>
+      <tr><td>09・11</td><td>定数の出どころと参考文献</td><td>根拠</td></tr>
+      <tr><td>10</td><td>まだ解けていないこと</td><td>使うときの注意</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- 01 -->
+<section>
+  <h2><span class="num">01</span>入力と出力</h2>
+  <div class="h2rule"></div>
+  <p><strong>GPX の実測時刻は使っていない。</strong>日付の区切りと時刻の表示にしか参照しない。所要時間はモデルが出す予測値である。これがこのアプリの価値の源で、だから入力に実測時刻を要求しない設計にしている。</p>
+  <div class="io">
+    <div class="box">
+      <h4>Input</h4>
+      <ul>
+        <li>ルート<span>GPX</span></li>
+        <li>体重<span>71 kg</span></li>
+        <li>体脂肪率<span>18 %</span></li>
+        <li>VO₂max<span>43 mL/kg/分</span></li>
+        <li>ザック<span>6 kg</span></li>
+        <li>強度<span>VO₂max の 60 %</span></li>
+        <li>行動中の平均気温<span>登山口の標高で。標高で補正</span></li>
+        <li>下りスピード<span>100 %（50〜150）</span></li>
+        <li>天気（詳細設定）<span>晴れ ／ 曇り</span></li>
+        <li>出発日（任意）<span>日ごと・毎時の気温と湿度を取得</span></li>
+      </ul>
+    </div>
+    <div class="box">
+      <h4>Output</h4>
+      <ul>
+        <li>所要時間・区間ごとの速度</li>
+        <li>心拍</li>
+        <li>糖と脂肪の使い分け</li>
+        <li>グリコーゲン残量<span>筋／肝</span></li>
+        <li>発汗量・深部体温</li>
+        <li>局所の筋疲労<span>大腿／脹脛／体幹</span></li>
+        <li>しゃりばての発火</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note" style="margin-top:14px">既定値は作者本人の体格。以下の図はすべてこの条件で計算している。</p>
+</section>
+
+<!-- 02 -->
+<section>
+  <h2><span class="num">02</span>速度は三つの上限の、いちばん小さいもの</h2>
+  <div class="h2rule"></div>
+  <p>区間ごとに、体がどれだけ出せるかを三つの別々の理屈で求め、そのうち最小を採る。何が効いているかは勾配で入れ替わる。</p>
+
+  <div class="eq"><span class="c">// 区間（GPX の点と点の間）の速度。dz/dx = 標高差 ÷ 水平距離（0.20 は勾配 20 %）</span>
+v = min( <span class="k">v_有酸素</span>, <span class="k">v_歩行</span>, <span class="k">v_下りの脚</span> )</div>
+
+  <p>さらに登りでは、<strong>目標の強度そのものが勾配で上下する</strong>。人は急登に入っても速度を落としきらずに心拍を上げて頑張り、緩い登りでは力を抜く。心拍の実測から戻した強度は、指定ペースが 0.55〜0.70 とばらばらの4ルートで同じ形を示した。</p>
+
+  <div class="eq"><span class="c">// 登りだけ、目標強度に掛ける倍率</span>
+φ(dz/dx) = 1 + <span class="k">0.55</span> × (dz/dx − <span class="k">0.20</span>)      <span class="c">0.85 ≤ φ ≤ 1.10、平坦と下りは φ = 1</span>
+
+<span class="c">// dz/dx = 0.075 / 0.125 / 0.175 / 0.25 / 0.38 での実測（4本の平均）</span>
+<span class="c">//   0.946   0.933   0.990   1.026   1.082  ― ばらつきは各帯 ±0.02〜0.05</span></div>
+
+  <figure>
+    <div class="scroll">
+      <svg viewBox="0 0 700 348" role="img" aria-label="勾配に対する三つの速度上限と、採用される速度">
+        <g>
+          <line class="gridline" x1="40" y1="300" x2="660" y2="300"/>
+          <line class="gridline" x1="40" y1="231" x2="660" y2="231"/>
+          <line class="gridline" x1="40" y1="163" x2="660" y2="163"/>
+          <line class="gridline" x1="40" y1="94" x2="660" y2="94"/>
+          <line class="gridline" x1="40" y1="25" x2="660" y2="25"/>
+          <text class="tick" x="34" y="304" text-anchor="end">0</text>
+          <text class="tick" x="34" y="235" text-anchor="end">2</text>
+          <text class="tick" x="34" y="167" text-anchor="end">4</text>
+          <text class="tick" x="34" y="98" text-anchor="end">6</text>
+          <text class="tick" x="34" y="29" text-anchor="end">8</text>
+          <text class="alab" x="40" y="14">km/h</text>
+        </g>
+        <line class="axis" x1="350" y1="20" x2="350" y2="306" stroke-dasharray="3 4"/>
+        <line class="axis" x1="40" y1="300" x2="660" y2="300"/>
+        <g class="tick" text-anchor="middle">
+          <text x="102" y="318">-40%</text>
+          <text x="226" y="318">-20%</text>
+          <text x="350" y="318">0</text>
+          <text x="474" y="318">+20%</text>
+          <text x="598" y="318">+40%</text>
+        </g>
+        <text class="alab" x="350" y="340" text-anchor="middle">勾配　←　下り　｜　登り　→</text>
+        <polyline fill="none" stroke="var(--ascent)" stroke-width="1.6" stroke-dasharray="5 4" opacity=".85"
+          points="40,219 71,213 102,206 133,198 164,188 195,176 226,162 257,143 288,119 319,86 350,38 381,150 412,186 443,207 474,221 505,231 536,238 567,243 598,248 629,253 660,257"/>
+        <polyline fill="none" stroke="var(--graphite)" stroke-width="1.6" stroke-dasharray="2 4" points="40,161 660,161"/>
+        <polyline fill="none" stroke="var(--descent)" stroke-width="1.6" stroke-dasharray="5 4" opacity=".85"
+          points="40,229 71,221 102,211 133,199 164,182 195,158 226,123 257,63"/>
+        <polyline fill="none" stroke="var(--ink)" stroke-width="3"
+          points="40,229 71,221 102,211 133,199 164,188 195,176 226,162 257,161 288,161 319,161 350,161 381,161 412,186 443,207 474,221 505,231 536,238 567,243 598,248 629,253 660,257"/>
+        <text class="blab" x="300" y="58" text-anchor="end" fill="var(--ascent)">有酸素</text>
+        <text class="blab" x="655" y="154" text-anchor="end" fill="var(--graphite)">歩行 4.03 km/h</text>
+        <text class="blab" x="253" y="71" text-anchor="end" fill="var(--descent)">下りの脚</text>
+        <text class="blab" x="130" y="228" fill="var(--ink)">採用される速度</text>
+      </svg>
+    </div>
+    <p class="swipe">← 横にスクロールできます</p>
+    <figcaption>緩い勾配では<strong>歩行</strong>が頭打ちを決め（いくら余力があっても、ザック 6 kg なら歩きでは 4.03 km/h 以上出ない）、登りが急になると<strong>有酸素</strong>が、急な下りでは<strong>脚が落下を受け止められる限界</strong>が効く。有酸素の線が緩い登りでへこみ、急登で持ち上がっているのが φ の効果。</figcaption>
+  </figure>
+
+  <h3>それぞれの中身</h3>
+  <div class="eq"><span class="c">// ① 有酸素で出せる速度 ― 使える代謝パワーを道のコストで割る</span>
+v_有酸素 = (P_VO2max × 強度 × φ(dz/dx) − P_安静) / (C(dz/dx) × 質量)
+         = (1063 × 0.60 × φ − 87) W / (C × 77 kg)      <span class="c">質量 = 体重 + ザック</span>
+
+<span class="c">// ② 歩行で出せる速度 ― 歩容そのものの上限。標高が上がると路面が悪くなる</span>
+v_歩行 = 1.06 m/s × (体重 + 10.4) / (体重 + ザック) / terrain_factor
+        <span class="c">荷物が軽いほど速い（基準の荷物 10.4 kg）。terrain_factor は 1800 m まで 1.0 → 3200 m で 2.0</span>
+
+<span class="c">// ③ 下りの脚 ― 受け止められる負の機械パワーから鉛直速度の上限</span>
+P_受け止め = 強度 × <span class="k">1.358</span> × 筋効率 × P_VO2max × 損傷因子 = 217 W（疲れていない脚）
+v_鉛直 ≤ P_受け止め / (質量 × g × terrain_factor)
+
+<span class="c">// ②に掛かる利用者の設定（下りだけ）。100% が作者の下りの速さ</span>
+v_歩行(下り) = v_歩行 × <span class="k">下りスピード</span>   <span class="c">(50〜150%)</span></div>
+
+  <h3>手を使う区間と、急な下りの技術</h3>
+  <div class="eq"><span class="c">// 鎖場・はしご・岩稜、草木をつかむ土の激登り ― 手足の置き場が速度を決める</span>
+v_沿面 ≤ <span class="k">0.10</span> m/s       <span class="c">区間は GPX の記録の欠落から見つける（自動一時停止）</span>
+
+<span class="c">// 急な階段をいなして重力を前への推進力に変える技術（内部の値、既定 1.0）</span>
+C の傾きの項 1.54·|dz/dx| を f_急 で割り、③ の P_受け止め に f_急 を掛ける</div>
+  <p class="note">山行アプリは水平速度でしか「動いている」を判定しないので、手を使って登っている間は記録が切れる。欠落 1091 件のうち普通の歩行速度だったのは 3 件だけで、GPS の受信不良ではない。急な下りの技術は、歩き慣れた道の急な階段で、脚で受け止める分を前への推進に変える歩き方を表す。作者が 70 回歩いた大倉尾根では 1.2（検証ハーネスで塔ノ岳だけに与える）。</p>
+</section>
+
+<!-- 03 -->
+<section>
+  <h2><span class="num">03</span>道のコスト C</h2>
+  <div class="h2rule"></div>
+  <p>モデルの背骨。<strong>C は「1 kg を水平に 1 m 進めるのに要る代謝エネルギー」</strong>で、勾配 dz/dx だけで決まる。時間も心拍も燃料も、すべてここから出る一つのパワー <code>P = C × 質量 × v</code> を通る。</p>
+  <div class="eq"><span class="c">// 登り</span>          C = g × [ <span class="k">4.00</span>·(dz/dx) + (<span class="k">4.00</span> + <span class="k">0.83</span>)·k ]
+<span class="c">// 下り</span>          C = g × [ <span class="k">1.54</span>·|dz/dx| + (<span class="k">4.00</span> + <span class="k">0.83</span>)·k ]
+<span class="c">// 平坦 (dz/dx = 0)</span> C = <span class="k">3.38</span> J/(kg·m)
+
+k = 0.0714 <span class="c">… 水平移動ぶんの等価勾配</span>
+4.00 = 1 / 0.25 <span class="c">… 筋効率 25 % の逆数（求心性収縮）</span>
+0.83, 1.54 <span class="c">… 遠心性収縮ぶん、下りの傾き</span></div>
+  <figure>
+    <div class="scroll">
+      <svg viewBox="0 0 700 312" role="img" aria-label="勾配に対する単位距離あたりの代謝コスト">
+        <g>
+          <line class="gridline" x1="40" y1="260" x2="660" y2="260"/>
+          <line class="gridline" x1="40" y1="201" x2="660" y2="201"/>
+          <line class="gridline" x1="40" y1="143" x2="660" y2="143"/>
+          <line class="gridline" x1="40" y1="84" x2="660" y2="84"/>
+          <line class="gridline" x1="40" y1="25" x2="660" y2="25"/>
+          <text class="tick" x="34" y="264" text-anchor="end">0</text>
+          <text class="tick" x="34" y="205" text-anchor="end">6</text>
+          <text class="tick" x="34" y="147" text-anchor="end">12</text>
+          <text class="tick" x="34" y="88" text-anchor="end">18</text>
+          <text class="tick" x="34" y="29" text-anchor="end">24</text>
+          <text class="alab" x="40" y="14">J/(kg·m)</text>
+        </g>
+        <line class="axis" x1="350" y1="20" x2="350" y2="266" stroke-dasharray="3 4"/>
+        <line class="axis" x1="40" y1="260" x2="660" y2="260"/>
+        <g class="tick" text-anchor="middle">
+          <text x="102" y="278">-40%</text>
+          <text x="226" y="278">-20%</text>
+          <text x="350" y="278">0</text>
+          <text x="474" y="278">+20%</text>
+          <text x="598" y="278">+40%</text>
+        </g>
+        <text class="alab" x="350" y="300" text-anchor="middle">勾配　←　下り　｜　登り　→</text>
+        <polyline fill="none" stroke="var(--descent)" stroke-width="3" points="40,153 71,160 102,168 133,175 164,183 195,190 226,197 257,205 288,212 319,219 350,227"/>
+        <polyline fill="none" stroke="var(--ascent)" stroke-width="3" points="350,227 381,208 412,188 443,169 474,150 505,131 536,112 567,92 598,73 629,54 660,35"/>
+        <circle cx="350" cy="227" r="4" fill="var(--ink)"/>
+        <text class="blab" x="362" y="237" fill="var(--ink)">平坦 3.38</text>
+        <text class="blab" x="600" y="30" text-anchor="end" fill="var(--ascent)">登りの傾き 4.00</text>
+        <text class="blab" x="46" y="145" fill="var(--descent)">下りの傾き 1.54</text>
+      </svg>
+    </div>
+    <p class="swipe">← 横にスクロールできます</p>
+    <figcaption>登りと下りで傾きが 2.6 倍違う（4.00 / 1.54）。下りにもコストがかかるのは、落下を止める遠心性収縮にエネルギーが要るため。急な勾配帯で実測の心拍と速度だけから逆算したコストは、登りでモデルと 0.4 %・2 % で一致した。</figcaption>
+  </figure>
+</section>
+
+<!-- 04 -->
+<section>
+  <h2><span class="num">04</span>心拍</h2>
+  <div class="h2rule"></div>
+  <p>酸素摂取量と心拍を、<strong>安静点を通る直線</strong>で結ぶ。下端は安静時の心拍と酸素摂取量、上端は最大心拍と本人の VO₂max × 体重。</p>
+  <div class="eq">HR = HR_安静 + (HR_max − HR_安静) × (VO₂ − VO₂_安静) / (VO₂max − VO₂_安静)
+   = 58 + (190 − 58) × %HRR
+
+<span class="c">// 休憩中 ― 直前の心拍から決まる値へ、時定数 75 秒で下がる（歩行中に心拍が下がるときも同じ 75 秒）</span>
+HR_休憩 = HR_安静 + <span class="k">0.55</span> × (休憩直前の HR − HR_安静)
+
+<span class="c">// 高所 ― VO₂max の側を下げる</span>
+VO₂max(高度) = VO₂max × [ 1 − <span class="k">0.60</span> × (1 − P_O₂ / P_O₂_標準) ]</div>
+  <p class="note">吸気酸素分圧 P_O₂ は標準大気・Tetens 式・体積分率から出す。そこに比例させるのではなく、伝達率 0.60 を挟むのが要点。酸素解離曲線は上端で平らなので、動脈血の飽和度は分圧ほどには下がらない（2800 m で P_O₂ −28 % に対し VO₂max −15.8 %）。</p>
+
+  <h3>実測との比較（塔ノ岳 11-30）</h3>
+  <p>大倉から塔ノ岳の往復で、胸ストラップで測った心拍と重ねた。モデルの補給休憩（15 分）が山頂で起きるように休憩の間隔を合わせてあり、実測の山頂の滞在（7:42〜7:57、15 分）と位置も長さもほぼ重なる。</p>
+  <div class="legend"><span><i style="background:var(--meas)"></i>実測</span><span><i style="background:var(--model)"></i>モデル</span><span><i style="background:var(--rest);height:10px"></i>山頂の休憩</span><span><i style="background:var(--terrain);height:10px"></i>標高（右軸）</span></div>
+  <figure>
+    <div class="scroll"><svg viewBox="0 0 720 340" role="img" aria-label="塔ノ岳 11-30 の心拍の時間変化、実測とモデル"><path d="M51.2,300 L51.2,249.4 L53.6,248.8 L56.1,248.0 L58.5,246.1 L60.9,244.2 L63.3,242.8 L65.8,241.3 L68.2,240.0 L70.6,238.5 L73.0,236.4 L75.4,234.8 L77.9,233.1 L80.3,230.9 L82.7,228.8 L85.1,226.3 L87.6,223.4 L90.0,221.7 L92.4,221.7 L94.8,220.0 L97.2,218.5 L99.7,218.1 L102.1,217.5 L104.5,216.5 L106.9,213.8 L109.4,212.7 L111.8,211.7 L114.2,210.1 L116.6,208.2 L119.1,206.7 L121.5,205.3 L123.9,203.0 L126.3,201.0 L128.8,199.1 L131.2,198.1 L133.6,196.7 L136.0,195.9 L138.4,195.2 L140.9,194.7 L143.3,193.6 L145.7,191.9 L148.1,189.0 L150.6,186.4 L153.0,184.1 L155.4,182.3 L157.8,180.9 L160.2,179.2 L162.7,177.0 L165.1,175.2 L167.5,174.0 L169.9,172.7 L172.4,171.1 L174.8,169.4 L177.2,167.7 L179.6,166.0 L182.1,164.6 L184.5,163.2 L186.9,162.1 L189.3,160.6 L191.8,160.3 L194.2,159.2 L196.6,156.8 L199.0,154.3 L201.4,152.7 L203.9,150.9 L206.3,148.8 L208.7,147.3 L211.1,145.5 L213.6,143.6 L216.0,142.4 L218.4,141.3 L220.8,140.0 L223.2,138.7 L225.7,137.7 L228.1,137.1 L230.5,136.2 L232.9,135.6 L235.4,137.5 L237.8,138.5 L240.2,140.2 L242.6,139.7 L245.1,137.1 L247.5,135.2 L249.9,133.9 L252.3,132.9 L254.8,131.7 L257.2,130.9 L259.6,129.4 L262.0,127.4 L264.4,126.1 L266.9,123.9 L269.3,121.5 L271.7,119.7 L274.1,118.0 L276.6,116.0 L279.0,114.5 L281.4,112.2 L283.8,109.8 L286.2,107.9 L288.7,105.3 L291.1,103.6 L293.5,103.0 L295.9,102.1 L298.4,100.0 L300.8,98.2 L303.2,96.4 L305.6,94.5 L308.1,93.5 L310.5,91.7 L312.9,89.9 L315.3,87.9 L317.8,86.3 L320.2,84.8 L322.6,83.2 L325.0,81.9 L327.4,80.2 L329.9,78.4 L332.3,75.7 L334.7,73.6 L337.1,72.5 L339.6,71.4 L342.0,69.5 L344.4,68.0 L346.8,67.1 L349.2,65.5 L351.7,63.7 L354.1,62.3 L356.5,61.1 L358.9,60.3 L361.4,60.9 L363.8,61.2 L366.2,61.9 L368.6,60.3 L371.1,59.1 L373.5,57.5 L375.9,55.7 L378.3,54.5 L380.8,53.7 L383.2,52.5 L385.6,51.3 L388.0,49.8 L390.4,48.1 L392.9,46.4 L395.3,44.7 L397.7,42.7 L400.1,40.5 L402.6,39.6 L431.6,39.7 L434.1,42.6 L436.5,45.2 L438.9,48.3 L441.3,51.4 L443.8,53.7 L446.2,54.9 L448.6,57.6 L451.0,59.8 L453.4,61.4 L455.9,61.1 L458.3,60.7 L460.7,60.2 L463.1,60.8 L465.6,63.0 L468.0,65.5 L470.4,67.5 L472.8,70.0 L475.2,73.1 L477.7,77.4 L480.1,81.1 L482.5,84.4 L484.9,86.7 L487.4,89.3 L489.8,92.9 L492.2,95.8 L494.6,98.6 L497.1,101.4 L499.5,102.7 L501.9,103.9 L504.3,107.1 L506.8,110.5 L509.2,113.5 L511.6,116.5 L514.0,119.1 L516.4,121.7 L518.9,124.2 L523.7,126.4 L526.1,129.5 L528.6,132.0 L531.0,133.7 L533.4,136.1 L535.8,139.0 L538.2,139.9 L540.7,138.5 L543.1,137.4 L545.5,135.7 L547.9,136.3 L550.4,137.0 L552.8,138.3 L555.2,139.9 L557.6,141.8 L560.1,143.6 L562.5,145.9 L564.9,149.8 L567.3,153.7 L569.8,157.6 L572.2,159.7 L574.6,160.3 L577.0,161.4 L579.4,163.4 L581.9,165.6 L584.3,168.2 L586.7,171.6 L589.1,174.4 L591.6,177.1 L594.0,179.9 L596.4,182.6 L598.8,186.6 L601.2,191.0 L603.7,193.4 L606.1,194.7 L608.5,195.8 L610.9,197.6 L613.4,200.2 L615.8,203.0 L618.2,205.1 L620.6,206.9 L623.1,209.4 L625.5,211.2 L627.9,213.3 L630.3,215.8 L632.8,217.7 L635.2,219.2 L637.6,221.6 L640.0,222.3 L642.4,225.9 L644.9,229.8 L647.3,232.9 L649.7,235.4 L652.1,238.4 L654.6,240.6 L657.0,243.2 L659.4,244.7 L661.8,246.9 L664.2,248.6 L666.7,248.8 L666.7,300 Z" fill="var(--terrain)"/><rect x="396.5" y="20" width="36.3" height="280" fill="var(--rest)"/><text class="tick" x="415" y="30" text-anchor="middle">山頂で休憩</text><line class="grid" x1="50" y1="300" x2="680" y2="300"/><text class="tick" x="44" y="304" text-anchor="end">70</text><line class="grid" x1="50" y1="244" x2="680" y2="244"/><text class="tick" x="44" y="248" text-anchor="end">90</text><line class="grid" x1="50" y1="188" x2="680" y2="188"/><text class="tick" x="44" y="192" text-anchor="end">110</text><line class="grid" x1="50" y1="132" x2="680" y2="132"/><text class="tick" x="44" y="136" text-anchor="end">130</text><line class="grid" x1="50" y1="76" x2="680" y2="76"/><text class="tick" x="44" y="80" text-anchor="end">150</text><line class="grid" x1="50" y1="20" x2="680" y2="20"/><text class="tick" x="44" y="24" text-anchor="end">170</text><line class="axis" x1="50" y1="300" x2="680" y2="300"/><polyline fill="none" stroke="var(--meas)" stroke-width="2" points="51.2,199.4 53.6,160.7 56.1,146.4 58.5,128.4 60.9,111.8 63.3,114.4 65.8,114.1 68.2,110.7 70.6,111.7 73.0,95.0 75.4,93.2 77.9,94.6 80.3,88.1 82.7,92.4 85.1,97.1 87.6,94.2 90.0,100.4 92.4,114.2 94.8,113.6 97.2,128.4 99.7,111.8 102.1,115.7 104.5,124.0 106.9,109.4 109.4,85.7 111.8,86.7 114.2,108.2 116.6,109.6 119.1,95.0 121.5,97.4 123.9,101.5 126.3,104.0 128.8,102.5 131.2,103.0 133.6,107.5 136.0,121.0 138.4,110.2 140.9,122.9 143.3,117.2 145.7,103.1 148.1,84.1 150.6,65.7 153.0,64.9 155.4,71.6 157.8,82.3 160.2,86.8 162.7,90.7 165.1,85.3 167.5,84.6 169.9,96.5 172.4,96.2 174.8,91.7 177.2,100.7 179.6,105.4 182.1,112.6 184.5,105.7 186.9,125.0 189.3,121.3 191.8,131.8 194.2,139.6 196.6,110.6 199.0,92.9 201.4,93.8 203.9,76.0 206.3,65.5 208.7,73.1 211.1,80.4 213.6,79.0 216.0,95.9 218.4,107.1 220.8,99.3 223.2,105.9 225.7,118.1 228.1,136.0 230.5,133.6 232.9,111.3 235.4,125.5 237.8,139.6 240.2,137.9 242.6,122.2 245.1,95.6 247.5,90.9 249.9,93.5 252.3,111.0 254.8,95.3 257.2,113.4 259.6,97.0 262.0,85.8 264.4,63.9 266.9,64.8 269.3,71.6 271.7,69.6 274.1,63.4 276.6,56.0 279.0,54.1 281.4,58.8 283.8,52.9 286.2,58.4 288.7,58.8 291.1,59.2 293.5,99.2 295.9,103.8 298.4,80.3 300.8,67.2 303.2,65.4 305.6,66.7 308.1,74.4 310.5,72.7 312.9,71.4 315.3,75.4 317.8,80.1 320.2,82.1 322.6,73.1 325.0,80.4 327.4,69.0 329.9,64.2 332.3,72.0 334.7,64.2 337.1,74.6 339.6,96.6 342.0,92.4 344.4,77.2 346.8,76.5 349.2,76.7 351.7,81.9 354.1,86.6 356.5,83.7 358.9,92.9 361.4,112.7 363.8,109.6 366.2,102.5 368.6,84.1 371.1,80.0 373.5,64.0 375.9,66.2 378.3,75.8 380.8,104.8 383.2,89.6 385.6,78.6 388.0,83.6 390.4,79.0 392.9,63.4 395.3,68.1 397.7,58.6 400.1,66.7 402.6,122.4 405.0,166.5 407.4,189.2 409.8,189.6 412.2,186.5 414.7,199.2 417.1,203.1 419.5,199.2 421.9,204.0 424.4,189.9 426.8,195.5 429.2,178.9 431.6,160.0 434.1,153.8 436.5,137.2 438.9,129.8 441.3,109.9 443.8,94.7 446.2,82.7 448.6,102.5 451.0,104.4 453.4,102.5 455.9,73.0 458.3,68.0 460.7,73.5 463.1,97.0 465.6,115.4 468.0,113.6 470.4,104.7 472.8,107.6 475.2,102.0 477.7,82.7 480.1,76.1 482.5,82.8 484.9,86.9 487.4,85.5 489.8,87.6 492.2,78.7 494.6,73.3 497.1,97.9 499.5,95.7 501.9,93.4 504.3,85.0 506.8,72.3 509.2,83.0 511.6,89.3 514.0,73.0 516.4,83.2 518.9,94.5 521.3,86.5 523.7,92.1 526.1,103.1 528.6,106.2 531.0,96.2 533.4,90.6 535.8,86.6 538.2,73.7 540.7,45.3 543.1,56.1 545.5,59.5 547.9,86.2 550.4,90.6 552.8,97.1 555.2,99.4 557.6,91.4 560.1,82.9 562.5,87.9 564.9,82.9 567.3,76.0 569.8,90.6 572.2,103.8 574.6,107.8 577.0,103.8 579.4,103.7 581.9,92.7 584.3,89.4 586.7,88.9 589.1,91.1 591.6,89.8 594.0,90.0 596.4,93.5 598.8,83.8 601.2,89.8 603.7,105.6 606.1,100.9 608.5,108.1 610.9,104.3 613.4,102.6 615.8,110.2 618.2,118.3 620.6,110.3 623.1,107.5 625.5,112.7 627.9,106.9 630.3,113.9 632.8,114.2 635.2,128.0 637.6,118.7 640.0,112.9 642.4,96.2 644.9,85.1 647.3,77.7 649.7,88.5 652.1,104.3 654.6,120.2 657.0,127.2 659.4,133.9 661.8,139.2 664.2,137.6 666.7,127.9"/><polyline fill="none" stroke="var(--model)" stroke-width="2" points="51.2,223.8 53.6,139.1 56.1,93.8 58.5,90.2 60.9,82.8 63.3,86.3 65.8,92.5 68.2,86.2 70.6,84.7 73.0,87.8 75.5,81.5 77.9,79.6 80.3,86.6 82.7,77.8 85.2,78.5 87.6,76.1 90.0,63.6 92.4,66.3 94.9,55.0 97.3,53.0 99.7,79.5 102.1,79.3 104.6,72.3 107.0,87.3 109.4,89.0 111.8,57.7 114.3,65.5 116.7,61.4 119.1,59.7 121.5,60.6 124.0,63.2 126.4,60.1 128.8,59.9 131.2,63.2 133.7,63.4 136.1,72.7 138.5,81.2 140.9,97.1 143.4,104.3 145.8,79.9 148.2,66.2 150.6,43.7 153.1,43.3 155.5,43.1 157.9,46.2 160.3,57.4 162.8,63.3 165.2,63.9 167.6,64.2 170.0,66.7 172.5,59.7 174.9,58.7 177.3,50.7 179.7,53.6 182.2,63.5 184.6,69.2 187.0,78.7 189.4,82.0 191.9,88.7 194.3,94.1 196.7,63.7 199.1,47.4 201.6,47.9 204.0,51.9 206.4,40.5 208.8,38.6 211.3,40.7 213.7,50.0 216.1,60.0 218.5,70.9 221.0,78.4 223.4,82.4 225.8,81.9 228.2,90.8 230.7,91.3 233.1,91.9 235.5,94.7 237.9,109.9 240.4,106.7 242.8,92.4 245.2,51.7 247.6,55.8 250.1,55.1 252.5,62.6 254.9,63.2 257.3,52.7 259.8,37.4 262.2,35.7 264.6,42.8 267.0,44.8 269.5,44.8 271.9,39.8 274.3,34.4 276.7,34.2 279.2,34.0 281.6,36.3 284.0,38.9 286.4,44.0 288.9,56.4 291.3,83.3 293.7,64.5 296.1,35.8 298.6,48.8 301.0,47.4 303.4,37.2 305.8,31.6 308.3,70.4 310.7,78.5 313.1,78.9 315.5,78.9 318.0,78.8 320.4,78.6 322.8,78.4 325.2,78.2 327.7,78.0 330.1,85.8 332.5,97.6 334.9,96.1 337.4,92.8 339.8,95.6 342.2,89.3 344.6,82.0 347.1,90.3 349.5,96.6 351.9,104.9 354.3,115.5 356.8,119.4 359.2,110.0 361.6,107.7 364.0,106.6 366.5,95.6 368.9,94.7 371.3,103.8 373.7,112.0 376.2,106.1 378.6,94.5 381.0,92.2 383.4,83.8 385.9,77.8 388.3,81.4 390.7,74.9 393.1,77.7 395.6,84.9 398.0,124.8 400.4,164.5 402.8,182.3 405.3,190.3 407.7,193.9 410.1,195.5 412.5,196.2 415.0,196.5 417.4,196.7 419.8,196.8 422.2,196.8 424.7,196.8 427.1,196.8 429.5,196.8 431.9,187.2 434.4,121.1 436.8,110.4 439.2,106.0 441.6,103.8 444.1,103.0 446.5,104.8 448.9,104.7 451.3,103.8 453.8,107.0 456.2,114.1 458.6,120.4 461.0,121.4 463.5,113.3 465.9,107.7 468.3,105.7 470.7,104.9 473.2,104.6 475.6,104.8 478.0,105.0 480.4,105.3 482.9,105.6 485.3,106.0 487.7,106.3 490.1,106.6 492.6,106.8 495.0,111.3 497.4,112.5 499.8,109.8 502.3,108.8 504.7,108.5 507.1,108.6 509.5,108.8 512.0,109.0 514.4,109.4 516.8,109.6 519.2,109.9 521.7,110.1 524.1,110.4 526.5,114.8 528.9,119.3 531.4,125.2 533.8,118.8 536.2,114.4 538.6,122.7 541.1,124.6 543.5,127.4 545.9,119.3 548.3,114.8 550.8,112.7 553.2,111.8 555.6,111.6 558.0,111.7 560.5,111.9 562.9,112.1 565.3,112.7 567.7,127.5 570.2,123.4 572.6,117.8 575.0,115.1 577.4,114.1 579.9,113.9 582.3,113.9 584.7,114.1 587.1,114.3 589.6,114.5 592.0,114.8 594.4,115.2 596.8,115.4 599.3,123.3 601.7,125.1 604.1,125.8 606.5,120.8 609.0,118.1 611.4,117.4 613.8,117.2 616.2,117.2 618.7,117.3 621.1,117.5 623.5,117.7 625.9,117.9 628.4,125.6 630.8,128.2 633.2,123.3 635.6,121.2 638.1,120.0 640.5,119.5 642.9,119.9 645.3,119.7 647.8,119.7 650.2,119.8 652.6,120.0 655.0,123.7 657.5,122.5 659.9,122.2 662.3,131.7"/><text class="tick" x="50" y="316" text-anchor="middle">0:00</text><text class="tick" x="123" y="316" text-anchor="middle">0:30</text><text class="tick" x="195" y="316" text-anchor="middle">1:00</text><text class="tick" x="268" y="316" text-anchor="middle">1:30</text><text class="tick" x="341" y="316" text-anchor="middle">2:00</text><text class="tick" x="413" y="316" text-anchor="middle">2:30</text><text class="tick" x="486" y="316" text-anchor="middle">3:00</text><text class="tick" x="559" y="316" text-anchor="middle">3:30</text><text class="tick" x="632" y="316" text-anchor="middle">4:00</text><text class="tick ztick" x="686" y="304">0</text><text class="tick ztick" x="686" y="234">400</text><text class="tick ztick" x="686" y="164">800</text><text class="tick ztick" x="686" y="94">1200</text><text class="tick ztick" x="686" y="24">1600</text><text class="tick" x="365" y="334" text-anchor="middle">歩き始めからの時間（時:分、5:19 出発）</text><text class="tick" x="50" y="12">心拍 bpm</text><text class="tick ztick" x="686" y="12">標高 m</text></svg></div>
+    <p class="swipe">← 横にスクロールできます</p>
+    <figcaption>1 分ごとの平均。条件は検証と同じ（強度 0.70、ザック 6 kg、気温 6.5 ℃）。登りはモデルがやや高く、下りはやや低い。休憩中の心拍は、直前の心拍から決まる値（ここでは約 105）に 1 分強の時定数で下がり、実測と重なる。</figcaption>
+  </figure>
+  <div class="hstats">
+    <div>登り（実測 ／ モデル）<b>143.5 ／ 150.9（+7.4）</b></div>
+    <div>山頂の休憩 15 分<b>117.3 ／ 108.5（-8.9）</b></div>
+    <div>下り<b>142.5 ／ 136.2（-6.3）</b></div>
+  </div>
+</section>
+
+<!-- 05 -->
+<section>
+  <h2><span class="num">05</span>燃料 ― 脂肪と糖の使い分け</h2>
+  <div class="h2rule"></div>
+  <p>同じパワーでも、強度が上がるほど糖の比率が上がる。糖は筋グリコーゲンと肝グリコーゲンから引き、行動食は 20 分の遅れと 60 g/h の上限を通って吸収される。</p>
+  <figure>
+    <div class="scroll">
+      <svg viewBox="0 0 700 262" role="img" aria-label="運動強度に対する脂肪と糖の比率">
+        <polygon fill="var(--ascent-fill)" points="46,210 46,80 121,80 196,93 271,105 346,118 421,143 534,182 646,182 646,210"/>
+        <polygon fill="var(--descent-fill)" points="46,25 646,25 646,182 534,182 421,143 346,118 271,105 196,93 121,80 46,80"/>
+        <polyline fill="none" stroke="var(--ink)" stroke-width="2.5" points="46,80 121,80 196,93 271,105 346,118 421,143 534,182 646,182"/>
+        <line class="axis" x1="46" y1="210" x2="646" y2="210"/>
+        <line class="gridline" x1="46" y1="25" x2="646" y2="25"/>
+        <line class="gridline" x1="46" y1="118" x2="646" y2="118"/>
+        <g class="tick" text-anchor="end"><text x="40" y="214">0</text><text x="40" y="122">50</text><text x="40" y="29">100</text></g>
+        <text class="alab" x="46" y="14">%</text>
+        <g class="tick" text-anchor="middle"><text x="46" y="228">20</text><text x="196" y="228">40</text><text x="346" y="228">60</text><text x="496" y="228">80</text><text x="646" y="228">100</text></g>
+        <text class="alab" x="346" y="250" text-anchor="middle">運動強度（% VO₂max）</text>
+        <text class="blab" x="150" y="160" fill="var(--ascent)">脂肪</text>
+        <text class="blab" x="150" y="58" fill="var(--descent)">糖（グリコーゲン）</text>
+        <line class="axis" x1="346" y1="25" x2="346" y2="215" stroke-dasharray="3 4"/>
+        <text class="blab" x="352" y="40" fill="var(--sub)">既定の強度 60 %</text>
+      </svg>
+    </div>
+    <p class="swipe">← 横にスクロールできます</p>
+    <figcaption>既定の 60 % ではおよそ半々。85 % では 85 % が糖になる。グリコーゲンの容量は体格から出す。筋は 筋量 × 29 g/kg、肝は<strong>体表面積から</strong>（標準肝容積 × 満タンの濃度 400 mmol/L）。作者で筋 3242 ＋ 肝 343 = 3584 kcal。</figcaption>
+  </figure>
+  <div class="callout"><b>摂った糖はどこへ行くか。</b>吸収した糖は、まず<strong>その区間で取り崩した分を取り崩した比率のまま戻す</strong>（需要の肩代わり）。余った分は<strong>筋の空きへ</strong>入り、筋が満タンのときだけ肝へ回る。13C-MRS の実測では、運動中に摂った糖は筋へ行き、肝は貯め直されない（60 g/h で筋は約 40 % 節約されるが、肝はプラセボと同じだけ減る）。</div>
+  <div class="callout"><b>しゃりばて。</b>肝グリコーゲンが空になり、かつ吸収中の糖も無いとき、出せるパワーの天井が「脂肪で回せる上限＋吸収中の糖」まで落ちる。行動食を持たない場合、強度 0.7 なら 2.0 時間、0.6 なら 3.1 時間で発火する。既定の補給（歩行 150 分ごとに 15 分・250 kcal）なら発火しない。朝食を抜くと届く。</div>
+
+  <h3>1 日の消費エネルギー</h3>
+  <p>登山でよく使われる山本正嘉（鹿屋体育大学）のルート定数の式と並べた。モデルは、区間ごとの代謝（酸素の供給可能量を上限）に、休憩を含む全時間の安静時代謝を足したもの。</p>
+  <div class="eq">山本式（kcal） = (1.8 × 活動時間 + 0.3 × 距離 + 10.0 × 上り + 0.6 × 下り) × (体重 + 装備)
+             <span class="c">時間 h、距離・上り・下り km、重さ kg</span></div>
+  <figure>
+    <div class="scroll"><svg viewBox="0 0 700 358" role="img" aria-label="モデルと山本式の1日の消費エネルギー"><g class="tick" text-anchor="middle"><line class="gridline" x1="200" y1="8" x2="200" y2="322"/><text x="200" y="338">0</text><line class="gridline" x1="285" y1="8" x2="285" y2="322"/><text x="285" y="338">1000</text><line class="gridline" x1="370" y1="8" x2="370" y2="322"/><text x="370" y="338">2000</text><line class="gridline" x1="455" y1="8" x2="455" y2="322"/><text x="455" y="338">3000</text><line class="gridline" x1="540" y1="8" x2="540" y2="322"/><text x="540" y="338">4000</text><line class="gridline" x1="625" y1="8" x2="625" y2="322"/><text x="625" y="338">5000</text></g><text class="alab" x="412" y="354" text-anchor="middle">kcal / 日</text><line class="axis" x1="200" y1="8" x2="200" y2="322"/><g class="blab"><text x="0" y="30">塔ノ岳 10-11</text><rect x="200" y="16" width="207.1" height="10" fill="var(--ascent)"/><text x="413" y="25" fill="var(--sub)">2436</text><rect x="200" y="28" width="172.2" height="10" fill="var(--graphite)" opacity=".6"/><text x="378" y="37" fill="var(--sub)">2026</text><text x="0" y="64">塔ノ岳 11-30</text><rect x="200" y="50" width="202.2" height="10" fill="var(--ascent)"/><text x="408" y="59" fill="var(--sub)">2378</text><rect x="200" y="62" width="166.1" height="10" fill="var(--graphite)" opacity=".6"/><text x="372" y="71" fill="var(--sub)">1954</text><text x="0" y="98">蛭ヶ岳</text><rect x="200" y="84" width="394.5" height="10" fill="var(--ascent)"/><text x="601" y="93" fill="var(--sub)">4641</text><rect x="200" y="96" width="310.9" height="10" fill="var(--graphite)" opacity=".6"/><text x="517" y="105" fill="var(--sub)">3658</text><text x="0" y="132">黒戸尾根 D2</text><rect x="200" y="118" width="252.9" height="10" fill="var(--ascent)"/><text x="459" y="127" fill="var(--sub)">2976</text><rect x="200" y="130" width="210.2" height="10" fill="var(--graphite)" opacity=".6"/><text x="416" y="139" fill="var(--sub)">2473</text><text x="0" y="166">白峰三山 D2</text><rect x="200" y="152" width="364.0" height="10" fill="var(--ascent)"/><text x="570" y="161" fill="var(--sub)">4282</text><rect x="200" y="164" width="267.0" height="10" fill="var(--graphite)" opacity=".6"/><text x="473" y="173" fill="var(--sub)">3141</text><text x="0" y="200">火打 D2</text><rect x="200" y="186" width="292.7" height="10" fill="var(--ascent)"/><text x="499" y="195" fill="var(--sub)">3443</text><rect x="200" y="198" width="230.7" height="10" fill="var(--graphite)" opacity=".6"/><text x="437" y="207" fill="var(--sub)">2715</text><text x="0" y="234">雲ノ平 D2</text><rect x="200" y="220" width="258.4" height="10" fill="var(--ascent)"/><text x="464" y="229" fill="var(--sub)">3040</text><rect x="200" y="232" width="213.1" height="10" fill="var(--graphite)" opacity=".6"/><text x="419" y="241" fill="var(--sub)">2507</text><text x="0" y="268">雲ノ平 D3</text><rect x="200" y="254" width="291.8" height="10" fill="var(--ascent)"/><text x="498" y="263" fill="var(--sub)">3433</text><rect x="200" y="266" width="261.8" height="10" fill="var(--graphite)" opacity=".6"/><text x="468" y="275" fill="var(--sub)">3079</text><text x="0" y="302">八ヶ岳</text><rect x="200" y="288" width="354.7" height="10" fill="var(--ascent)"/><text x="561" y="297" fill="var(--sub)">4173</text><rect x="200" y="300" width="283.2" height="10" fill="var(--graphite)" opacity=".6"/><text x="489" y="309" fill="var(--sub)">3332</text></g></svg></div>
+    <p class="swipe">← 横にスクロールできます</p>
+    <figcaption>各日の上の <span style="color:var(--ascent)">■</span> が<strong>モデル</strong>、下の <span style="color:var(--graphite)">■</span> が<strong>山本式</strong>（活動時間は実測の総時間、距離・上り・下りは同じ GPX から）。全 33 日でモデルは山本式の 0.92〜1.56 倍（中央値 1.24 倍）。差が大きいのは平坦や緩い道の多い日で、平坦のコスト 3.38 J/(kg·m) が効く。急登が中心の日はほぼ同じになる（いちばん近いのは黒戸尾根 D1）。消費エネルギーの実測は無い。</figcaption>
+  </figure>
+</section>
+
+<!-- 06 -->
+<section>
+  <h2><span class="num">06</span>疲労は四つの系統で別々に溜まる</h2>
+  <div class="h2rule"></div>
+  <p>ひとまとめの「疲労度」は持たない。溜まり方も回復の時定数も違う四つを、別々に積む。</p>
+  <div class="cards">
+    <div class="card"><h5>W′ ― 余力の消費</h5><p>強度が CP（VO₂max の 60 %）を超えた分 × 時間で余力が減り、尽きると天井が CP まで落ちる。日内の回復はしない。</p><span class="tag t">所要時間に効く</span></div>
+    <div class="card"><h5>遠心性損傷</h5><p>下りで溜まる筋の微小損傷。下った高さ × 荷物込みの質量（遠心性の仕事）に比例して溜まり（係数は Maeo ら 2017）、時定数 72 時間で回復し、翌日以降の「下りの脚の上限」を下げる。縦走の 2 日目が遅くなる理由。</p><span class="tag t">所要時間に効く</span></div>
+    <div class="card"><h5>高強度疲労</h5><p>部位ごと（大腿・脹脛・体幹）の強度が CP を超えた時間で筋効率が落ちる。急登でどこに来るかは路面で変わる。木段なら大腿、斜面なら脹脛。CP を下回ると時定数 15 時間で戻る。歩行中・休憩中・夜で同じ速さで、夜の長さは前日の終わりから翌朝の出発まで。</p><span class="tag h">心拍・燃料・発汗に効く</span></div>
+    <div class="card"><h5>グリコーゲン枯渇</h5><p>部位ごとの残量が減ると出力が落ちる。全身の平均ではなく、実際に使っている筋群の残量で見る。</p><span class="tag h">心拍・燃料・発汗に効く</span></div>
+  </div>
+  <p class="note" style="margin-top:16px">高強度疲労の回復は作り直す予定。今は CP を下回った瞬間に、眠っているときと同じ速さで戻る。実際の回復には数分で戻る速い成分と、数時間〜数日かかる遅い成分があり（Carroll ら 2017）、回復の速さは CP をどれだけ下回るかで変わるはずで、CP より軽い歩行でも疲労は溜まる（Blacker ら 2010）。夜はログ終了〜18 時と出発前 1 時間 30 分を軽い活動、その間を睡眠として分ける（作者の判断）。</p>
+  <p class="note" style="margin-top:12px">下の二つは所要時間には現れない。8 時間・強度 0.6 以下の日には、筋が疲れても歩けるペースに自分で落としているため、出るのは翌日と心拍のほうである。熱中症予防の観点では中核なので、モデルから外さない。</p>
+</section>
+
+<!-- 07 -->
+<section id="sweat">
+  <h2><span class="num">07</span>熱と発汗 ― 携行する水の量</h2>
+  <div class="h2rule"></div>
+  <p>発汗量はアプリのもう一つの目的、<strong>持っていく水の量</strong>を決める。代謝のうち機械仕事にならなかった分が熱になり、乾いた放熱（対流・放射）で逃がしきれない分を汗の蒸発で捨てる。深部体温は熱の産生に応じた値まで上がり、休憩中や寒い区間では下がる。</p>
+
+  <h3>熱の出入り</h3>
+  <figure>
+    <div class="scroll">
+      <svg viewBox="0 0 700 250" role="img" aria-label="深部から皮膚、濡れた生地、外気への熱の流れ">
+        <rect x="10" y="80" width="120" height="90" rx="4" fill="var(--ascent-fill)" stroke="var(--ascent)"/>
+        <text x="70" y="112" text-anchor="middle" class="blab" fill="var(--ink)">深部</text>
+        <text x="70" y="132" text-anchor="middle" class="tick">37.5〜38.3 ℃</text>
+        <text x="70" y="152" text-anchor="middle" class="tick">熱の産生 H</text>
+        <rect x="190" y="80" width="110" height="90" rx="4" fill="var(--card)" stroke="var(--graphite)"/>
+        <text x="245" y="112" text-anchor="middle" class="blab" fill="var(--ink)">皮膚</text>
+        <text x="245" y="132" text-anchor="middle" class="tick">26〜36 ℃</text>
+        <text x="245" y="152" text-anchor="middle" class="tick">気温で変わる</text>
+        <rect x="370" y="80" width="110" height="90" rx="4" fill="var(--descent-fill)" stroke="var(--descent)"/>
+        <text x="425" y="112" text-anchor="middle" class="blab" fill="var(--ink)">濡れた生地</text>
+        <text x="425" y="132" text-anchor="middle" class="tick">表面は飽和</text>
+        <rect x="560" y="80" width="130" height="90" rx="4" fill="var(--card)" stroke="var(--graphite)"/>
+        <text x="625" y="112" text-anchor="middle" class="blab" fill="var(--ink)">外気</text>
+        <text x="625" y="132" text-anchor="middle" class="tick">気温・湿度</text>
+        <text x="625" y="152" text-anchor="middle" class="tick">風 0.5 m/s</text>
+        <line x1="130" y1="125" x2="188" y2="125" stroke="var(--ascent)" stroke-width="2"/>
+        <text x="159" y="116" text-anchor="middle" class="tick">血流</text>
+        <line x1="300" y1="125" x2="368" y2="125" stroke="var(--graphite)" stroke-width="2"/>
+        <text x="334" y="116" text-anchor="middle" class="tick">R_衣服</text>
+        <line x1="480" y1="125" x2="558" y2="125" stroke="var(--graphite)" stroke-width="2"/>
+        <text x="519" y="116" text-anchor="middle" class="tick">1/(h_c+h_r)</text>
+        <path d="M245 80 C 260 40, 330 40, 370 60" fill="none" stroke="var(--descent)" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <text x="300" y="36" text-anchor="middle" class="tick" fill="var(--descent)">蒸発しきれない汗は生地へ</text>
+        <path d="M425 80 C 440 30, 540 30, 560 70" fill="none" stroke="var(--descent)" stroke-width="1.6"/>
+        <text x="495" y="26" text-anchor="middle" class="tick" fill="var(--descent)">蒸発（体を冷やすのは一部）</text>
+        <line x1="480" y1="228" x2="440" y2="176" stroke="var(--ascent)" stroke-width="1.6"/>
+        <line x1="520" y1="228" x2="470" y2="176" stroke="var(--ascent)" stroke-width="1.6"/>
+        <text x="540" y="238" class="tick" fill="var(--ascent)">日射（森林限界より上）</text>
+      </svg>
+    </div>
+    <p class="swipe">← 横にスクロールできます</p>
+    <figcaption>皮膚で蒸発する汗は 1 g あたり 2430 J 体を冷やすが、生地に移って生地で蒸発すると、熱の一部は外気から来るので効きが落ちる。日射は服の表面で吸収され、同じく一部だけが体に入る。</figcaption>
+  </figure>
+
+  <h3>式</h3>
+  <div class="eq"><span class="c">// 熱の産生 ― 取り込んだ酸素の分しか熱にならない</span>
+H = min( 実際の代謝, 酸素の供給可能量 ) − 機械仕事
+
+<span class="c">// 乾いた放熱 ― 皮膚から外気へ、対流と放射が並列</span>
+Q_乾 = (T_皮膚 − T_気温) × 体表面積 / ( R_衣服 + 1/(h_c + h_r) )
+T_皮膚 = <span class="k">32.5</span> + <span class="k">0.4</span> × (T_気温 − 22.5)        <span class="c">上限 36 ℃</span>
+h_c ： 歩く速さと風 <span class="k">0.5</span> m/s を √(v² + 0.5²) で合成、自然対流 <span class="k">5.0</span> を下回らない
+h_r = 4 ε σ (A_r/A_D) T̄³ ≒ <span class="k">4</span> W/m²/K
+
+<span class="c">// 気温・湿度 ― 登山口の値から標高差で補正（100 m で 0.65 ℃）。アプリで出発日を入れて取得すると、</span>
+<span class="c">//   日ごとの出発地点の値（5 日以内は予報、それより先は過去 10 年の同じ時期の平均）を、</span>
+<span class="c">//   区間の時刻で毎時の値を内挿して使う。1 日の汗の合計は平均気温と 0.3〜0.4 % しか違わないが、</span>
+<span class="c">//   地点ごとの区間の汗が朝は多め・昼は少なめに出るのを防ぐ</span>
+
+<span class="c">// 日射 ― 詳細設定の天気（晴れ 600 ／ 曇り 300 W/m²）。森林限界 2500 m より上で効く</span>
+Q_日 = 0.7 × 0.3 × 体表面積 × 日射 × 空の開け方 × R_外/(R_内 + R_外)
+
+<span class="c">// 深部体温 ― 熱産生（W/kg）で決まる目標まで上がり、超えた分を汗にする</span>
+T_目標 = <span class="k">36.8</span> + <span class="k">0.145</span> × (H − P_安静) / 体重
+T_深部 += (H − Q_乾 + Q_日) × Δt / 熱容量       <span class="c">下限 36.8、休憩中も計算</span>
+
+<span class="c">// 汗 ― 皮膚と濡れた生地に分ける</span>
+皮膚の蒸発効率 = 1 − <span class="k">0.33</span> × 濡れ率²
+生地で蒸発した汗が体を冷やす割合 = R_外 / (R_内 + R_外)     <span class="c">≒ 0.6</span></div>
+
+  <h3>モデルが出す汗の量と、山本式</h3>
+  <p>登山でよく使われる目安に、山本正嘉（鹿屋体育大学）の式がある。体重と行動時間だけから脱水量を出す。</p>
+  <div class="eq">脱水量（mL） = 体重（kg） × 行動時間（時間） × 5</div>
+  <figure>
+    <div class="scroll"><svg viewBox="0 0 700 358" role="img" aria-label="モデルの汗の量と山本式の脱水量"><g class="tick" text-anchor="middle"><line class="gridline" x1="200" y1="8" x2="200" y2="322"/><text x="200" y="338">0</text><line class="gridline" x1="280" y1="8" x2="280" y2="322"/><text x="280" y="338">1</text><line class="gridline" x1="360" y1="8" x2="360" y2="322"/><text x="360" y="338">2</text><line class="gridline" x1="440" y1="8" x2="440" y2="322"/><text x="440" y="338">3</text><line class="gridline" x1="520" y1="8" x2="520" y2="322"/><text x="520" y="338">4</text><line class="gridline" x1="600" y1="8" x2="600" y2="322"/><text x="600" y="338">5</text></g><text class="alab" x="400" y="354" text-anchor="middle">L（kg）/ 日</text><line class="axis" x1="200" y1="8" x2="200" y2="322"/><g class="blab"><rect x="392.0" y="13" width="32.0" height="27" fill="var(--descent-fill)" stroke="var(--descent)" stroke-width="1"/><text x="0" y="30">塔ノ岳 10-11（実測あり）</text><rect x="200" y="16" width="193.4" height="10" fill="var(--ascent)"/><text x="399" y="25" fill="var(--sub)">2.42</text><rect x="200" y="28" width="130.5" height="10" fill="var(--graphite)" opacity=".6"/><text x="336" y="37" fill="var(--sub)">1.63</text><text x="0" y="64">塔ノ岳 11-30</text><rect x="200" y="50" width="140.1" height="10" fill="var(--ascent)"/><text x="346" y="59" fill="var(--sub)">1.75</text><rect x="200" y="62" width="120.3" height="10" fill="var(--graphite)" opacity=".6"/><text x="326" y="71" fill="var(--sub)">1.50</text><text x="0" y="98">蛭ヶ岳</text><rect x="200" y="84" width="379.3" height="10" fill="var(--ascent)"/><text x="585" y="93" fill="var(--sub)">4.74</text><rect x="200" y="96" width="246.1" height="10" fill="var(--graphite)" opacity=".6"/><text x="452" y="105" fill="var(--sub)">3.08</text><text x="0" y="132">黒戸尾根 D2</text><rect x="200" y="118" width="233.0" height="10" fill="var(--ascent)"/><text x="439" y="127" fill="var(--sub)">2.91</text><rect x="200" y="130" width="275.8" height="10" fill="var(--graphite)" opacity=".6"/><text x="482" y="139" fill="var(--sub)">3.45</text><text x="0" y="166">白峰三山 D2</text><rect x="200" y="152" width="390.0" height="10" fill="var(--ascent)"/><text x="596" y="161" fill="var(--sub)">4.88</text><rect x="200" y="164" width="348.8" height="10" fill="var(--graphite)" opacity=".6"/><text x="555" y="173" fill="var(--sub)">4.36</text><text x="0" y="200">火打 D2（熱中症）</text><rect x="200" y="186" width="267.6" height="10" fill="var(--ascent)"/><text x="474" y="195" fill="var(--sub)">3.35</text><rect x="200" y="198" width="262.2" height="10" fill="var(--graphite)" opacity=".6"/><text x="468" y="207" fill="var(--sub)">3.28</text><text x="0" y="234">雲ノ平 D2</text><rect x="200" y="220" width="257.1" height="10" fill="var(--ascent)"/><text x="463" y="229" fill="var(--sub)">3.21</text><rect x="200" y="232" width="244.6" height="10" fill="var(--graphite)" opacity=".6"/><text x="451" y="241" fill="var(--sub)">3.06</text><text x="0" y="268">雲ノ平 D3（熱中症）</text><rect x="200" y="254" width="272.5" height="10" fill="var(--ascent)"/><text x="478" y="263" fill="var(--sub)">3.41</text><rect x="200" y="266" width="333.6" height="10" fill="var(--graphite)" opacity=".6"/><text x="540" y="275" fill="var(--sub)">4.17</text><text x="0" y="302">八ヶ岳</text><rect x="200" y="288" width="366.7" height="10" fill="var(--ascent)"/><text x="573" y="297" fill="var(--sub)">4.58</text><rect x="200" y="300" width="290.5" height="10" fill="var(--graphite)" opacity=".6"/><text x="496" y="309" fill="var(--sub)">3.63</text></g></svg></div>
+    <p class="swipe">← 横にスクロールできます</p>
+    <figcaption>各日の上の <span style="color:var(--ascent)">■</span> が<strong>モデル</strong>の汗の量（検証ハーネス。気温・湿度・日射は ERA5 の実データ）、下の <span style="color:var(--graphite)">■</span> が<strong>山本式</strong>（行動時間は実測の総時間、体重は人ごと）。青い帯は塔ノ岳 10-11 の実測（体重 −1.6 kg・飲水 1.1 L・食事 0.33 kg、呼気の水分と燃焼の分を引いて約 2.6 kg、幅 ±0.2）。この日はモデル 2.42、山本式 1.63。山本式は気温・湿度・日射・歩く速さを含まないので、晴れた夏の高山と涼しい日の樹林帯が同じ値になる。モデルは森林限界を越える晴れた日に多く、長い縦走日で休憩の長い日には山本式のほうが多い。</figcaption>
+  </figure>
+
+  <div class="callout"><b>汗の実測は平地 4 件と山 1 件。</b>体重の変化・飲水・食事から、呼気の水分と燃焼で出ていった分を引いて汗を推定した（この差し引きは推定で、測った量ではない）。暖かい日は合う。平地の鵠沼往復（約 17 km、いずれも森林限界より下の「樹林の中」扱い）は 9/27（22〜24 ℃）推定 1.23〜1.5 kg に対しモデル 1.42、10/3（19〜23 ℃）1.5 kg に 1.35、12/5（16〜17 ℃）約 1.2 kg に 1.19。山では塔ノ岳 10-11（20.6 ℃・快晴）約 2.6 kg に 2.42。<b>寒い日は合わない。</b>12/13（8〜9 ℃・曇り・風 3 m/s）は推定 約 0.15 kg に対しモデル 0.85 kg、心拍も実測 96 に対しモデル 115 で、熱を作りすぎているか、逃がす熱が足りていない（11/29 の 9〜14 ℃ の長い歩きも同じ向き）。原因は分けられておらず、モデルはまだ変えていない。<b>必要なのは、寒い日の記録と、晴れた日に森林限界より上を歩いた日の前後の体重と飲水量。</b></div>
+</section>
+
+<!-- 08 -->
+<section>
+  <h2><span class="num">08</span>検証 ― 3 人・実測 33 日</h2>
+  <div class="h2rule"></div>
+  <p>実測 GPX と突き合わせる。比べるのは<strong>歩いていた時間</strong>。モデルが速ければ負、遅ければ正。<strong>体重 40〜71 kg、VO₂max 43〜53 の 3 人を、同じモデル・同じ定数で通している</strong>（作者の現在と 2022 年、体格も下りの速さも正反対の友人）。走った日と体調不良の日は外した。</p>
+  <div class="stats">
+    <div class="stat"><b>5.27<small>%</small></b><span>平均絶対誤差</span></div>
+    <div class="stat"><b>−2.59</b><span>偏り（%）</span></div>
+    <div class="stat"><b>33</b><span>3 人ぶんの日数</span></div>
+  </div>
+  <figure>
+    <div class="scroll"><svg viewBox="0 0 700 710" role="img" aria-label="33日それぞれの歩行時間、実測とモデル"><g class="tick" text-anchor="middle"><line class="gridline" x1="124" y1="8" x2="124" y2="674"/><text x="124" y="690">0</text><line class="gridline" x1="208" y1="8" x2="208" y2="674"/><text x="208" y="690">2</text><line class="gridline" x1="292" y1="8" x2="292" y2="674"/><text x="292" y="690">4</text><line class="gridline" x1="376" y1="8" x2="376" y2="674"/><text x="376" y="690">6</text><line class="gridline" x1="460" y1="8" x2="460" y2="674"/><text x="460" y="690">8</text><line class="gridline" x1="544" y1="8" x2="544" y2="674"/><text x="544" y="690">10</text><line class="gridline" x1="628" y1="8" x2="628" y2="674"/><text x="628" y="690">12</text></g><text class="alab" x="376" y="706" text-anchor="middle">歩いていた時間（時間）</text><line class="axis" x1="124" y1="8" x2="124" y2="674"/><g class="blab"><text x="0" y="25">塔ノ岳 11-30</text><rect x="124" y="14" width="170.0" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="22" width="166.9" height="7" fill="var(--ascent)"/><text x="300" y="26" fill="var(--sub)">4.05 / 3.97</text><text x="0" y="45">岩殿山</text><rect x="124" y="34" width="116.9" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="42" width="115.3" height="7" fill="var(--ascent)"/><text x="247" y="46" fill="var(--sub)">2.78 / 2.75</text><text x="0" y="65">甲州アルプス</text><rect x="124" y="54" width="338.4" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="62" width="299.7" height="7" fill="var(--ascent)"/><text x="468" y="66" fill="var(--sub)">8.06 / 7.13</text><text x="0" y="85">蛭ヶ岳</text><rect x="124" y="74" width="338.6" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="82" width="346.6" height="7" fill="var(--ascent)"/><text x="477" y="86" fill="var(--sub)">8.06 / 8.25</text><text x="0" y="105">尾瀬 D1</text><rect x="124" y="94" width="206.2" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="102" width="213.5" height="7" fill="var(--ascent)"/><text x="344" y="106" fill="var(--sub)">4.91 / 5.08</text><text x="0" y="125">尾瀬 D2</text><rect x="124" y="114" width="97.9" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="122" width="96.4" height="7" fill="var(--ascent)"/><text x="228" y="126" fill="var(--sub)">2.33 / 2.29</text><text x="0" y="145">塔ノ岳 09-28</text><rect x="124" y="134" width="159.6" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="142" width="170.1" height="7" fill="var(--ascent)"/><text x="300" y="146" fill="var(--sub)">3.80 / 4.05</text><text x="0" y="165">塔ノ岳 10-11</text><rect x="124" y="154" width="181.2" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="162" width="175.7" height="7" fill="var(--ascent)"/><text x="311" y="166" fill="var(--sub)">4.31 / 4.18</text><text x="0" y="185">黒戸尾根 D1</text><rect x="124" y="174" width="250.2" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="182" width="237.1" height="7" fill="var(--ascent)"/><text x="380" y="186" fill="var(--sub)">5.96 / 5.64</text><text x="0" y="205">黒戸尾根 D2</text><rect x="124" y="194" width="333.8" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="202" width="308.8" height="7" fill="var(--ascent)"/><text x="464" y="206" fill="var(--sub)">7.95 / 7.35</text><text x="0" y="225">丹沢主脈</text><rect x="124" y="214" width="315.8" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="222" width="342.8" height="7" fill="var(--ascent)"/><text x="473" y="226" fill="var(--sub)">7.52 / 8.16</text><text x="0" y="245">白峰三山 D1</text><rect x="124" y="234" width="256.4" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="242" width="269.2" height="7" fill="var(--ascent)"/><text x="399" y="246" fill="var(--sub)">6.11 / 6.41</text><text x="0" y="265">白峰三山 D2</text><rect x="124" y="254" width="460.2" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="262" width="446.7" height="7" fill="var(--ascent)"/><text x="590" y="266" fill="var(--sub)">10.96 / 10.64</text><text x="0" y="285">火打 D1</text><rect x="124" y="274" width="306.3" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="282" width="330.6" height="7" fill="var(--ascent)"/><text x="461" y="286" fill="var(--sub)">7.29 / 7.87</text><text x="0" y="305">火打 D2</text><rect x="124" y="294" width="363.0" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="302" width="335.8" height="7" fill="var(--ascent)"/><text x="493" y="306" fill="var(--sub)">8.64 / 7.99</text><text x="0" y="325">雲ノ平 D1</text><rect x="124" y="314" width="152.9" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="322" width="165.1" height="7" fill="var(--ascent)"/><text x="295" y="326" fill="var(--sub)">3.64 / 3.93</text><text x="0" y="345">雲ノ平 D2</text><rect x="124" y="334" width="314.5" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="342" width="304.0" height="7" fill="var(--ascent)"/><text x="444" y="346" fill="var(--sub)">7.49 / 7.24</text><text x="0" y="365">雲ノ平 D3</text><rect x="124" y="354" width="332.7" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="362" width="310.3" height="7" fill="var(--ascent)"/><text x="463" y="366" fill="var(--sub)">7.92 / 7.39</text><text x="0" y="385">雲ノ平 D4</text><rect x="124" y="374" width="356.7" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="382" width="327.9" height="7" fill="var(--ascent)"/><text x="487" y="386" fill="var(--sub)">8.49 / 7.81</text><text x="0" y="405">雲ノ平 D5</text><rect x="124" y="394" width="150.1" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="402" width="141.1" height="7" fill="var(--ascent)"/><text x="280" y="406" fill="var(--sub)">3.57 / 3.36</text><text x="0" y="425">八ヶ岳</text><rect x="124" y="414" width="385.9" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="422" width="384.6" height="7" fill="var(--ascent)"/><text x="516" y="426" fill="var(--sub)">9.19 / 9.16</text><text x="0" y="445">塔ノ岳 2022</text><rect x="124" y="434" width="143.3" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="442" width="139.5" height="7" fill="var(--descent)"/><text x="273" y="446" fill="var(--sub)">3.41 / 3.32</text><text x="0" y="465">八ヶ岳 2022</text><rect x="124" y="454" width="413.6" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="462" width="347.8" height="7" fill="var(--descent)"/><text x="544" y="466" fill="var(--sub)">9.85 / 8.28</text><text x="0" y="485">奥秩父 2022 D1</text><rect x="124" y="474" width="212.9" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="482" width="208.8" height="7" fill="var(--descent)"/><text x="343" y="486" fill="var(--sub)">5.07 / 4.97</text><text x="0" y="505">奥秩父 2022 D3</text><rect x="124" y="494" width="219.6" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="502" width="207.8" height="7" fill="var(--descent)"/><text x="350" y="506" fill="var(--sub)">5.23 / 4.95</text><text x="0" y="525">友人 丹沢主脈</text><rect x="124" y="514" width="257.2" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="522" width="241.9" height="7" fill="var(--third)"/><text x="387" y="526" fill="var(--sub)">6.12 / 5.76</text><text x="0" y="545">友人 黒戸 D1</text><rect x="124" y="534" width="170.3" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="542" width="171.6" height="7" fill="var(--third)"/><text x="302" y="546" fill="var(--sub)">4.06 / 4.08</text><text x="0" y="565">友人 黒戸 D2</text><rect x="124" y="554" width="430.8" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="562" width="383.6" height="7" fill="var(--third)"/><text x="561" y="566" fill="var(--sub)">10.26 / 9.13</text><text x="0" y="585">友人 南ア D1</text><rect x="124" y="574" width="332.3" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="582" width="287.6" height="7" fill="var(--third)"/><text x="462" y="586" fill="var(--sub)">7.91 / 6.85</text><text x="0" y="605">友人 南ア D2</text><rect x="124" y="594" width="392.1" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="602" width="398.6" height="7" fill="var(--third)"/><text x="529" y="606" fill="var(--sub)">9.34 / 9.49</text><text x="0" y="625">友人 南ア D3</text><rect x="124" y="614" width="302.8" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="622" width="298.1" height="7" fill="var(--third)"/><text x="433" y="626" fill="var(--sub)">7.21 / 7.10</text><text x="0" y="645">友人 南ア D4</text><rect x="124" y="634" width="257.6" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="642" width="246.1" height="7" fill="var(--third)"/><text x="388" y="646" fill="var(--sub)">6.13 / 5.86</text><text x="0" y="665">友人 南ア D5</text><rect x="124" y="654" width="226.8" height="7" fill="var(--graphite)" opacity=".6"/><rect x="124" y="662" width="225.7" height="7" fill="var(--third)"/><text x="357" y="666" fill="var(--sub)">5.40 / 5.37</text></g></svg></div>
+    <p class="swipe">← 横にスクロールできます</p>
+    <figcaption>各日の上の灰色が<strong>実測</strong>、下の色付きが<strong>モデル</strong>の歩いていた時間（数字は 実測 / モデル、時間）。色は <span style="color:var(--ascent)">■</span> 作者 2025-26　<span style="color:var(--descent)">■</span> 作者 2022　<span style="color:var(--third)">■</span> 友人。2 時間台の日帰りから 11 時間の縦走日まで、同じモデル・同じ定数で出している。</figcaption>
+  </figure>
+
+  <h3>実測とのずれ</h3>
+  <figure>
+    <div class="scroll"><svg viewBox="0 0 700 440" role="img" aria-label="33日それぞれの所要時間の誤差"><line class="gridline" x1="145" y1="10" x2="145" y2="410"/><line class="gridline" x1="210" y1="10" x2="210" y2="410"/><line class="gridline" x1="275" y1="10" x2="275" y2="410"/><line class="gridline" x1="405" y1="10" x2="405" y2="410"/><line class="gridline" x1="470" y1="10" x2="470" y2="410"/><line class="axis" x1="340" y1="10" x2="340" y2="410"/><g class="tick" text-anchor="middle"><text x="145" y="432">-15%</text><text x="210" y="432">-10%</text><text x="275" y="432">-5%</text><text x="340" y="432">0%</text><text x="405" y="432">+5%</text><text x="470" y="432">+10%</text></g><g class="blab"><text x="0" y="22">塔ノ岳 11-30</text><rect x="315.7" y="14" width="24.3" height="8" fill="var(--ascent)" opacity=".85"/><text x="310" y="22" text-anchor="end" fill="var(--sub)">-1.9</text><text x="0" y="34">岩殿山</text><rect x="322.1" y="26" width="17.9" height="8" fill="var(--ascent)" opacity=".85"/><text x="317" y="34" text-anchor="end" fill="var(--sub)">-1.4</text><text x="0" y="46">甲州アルプス</text><rect x="191.3" y="38" width="148.7" height="8" fill="var(--ascent)" opacity=".85"/><text x="186" y="46" text-anchor="end" fill="var(--sub)">-11.4</text><text x="0" y="58">蛭ヶ岳</text><rect x="340.0" y="50" width="30.7" height="8" fill="var(--ascent)" opacity=".85"/><text x="377" y="58" text-anchor="start" fill="var(--sub)">+2.4</text><text x="0" y="70">尾瀬 D1</text><rect x="340.0" y="62" width="46.0" height="8" fill="var(--ascent)" opacity=".85"/><text x="392" y="70" text-anchor="start" fill="var(--sub)">+3.5</text><text x="0" y="82">尾瀬 D2</text><rect x="319.6" y="74" width="20.4" height="8" fill="var(--ascent)" opacity=".85"/><text x="314" y="82" text-anchor="end" fill="var(--sub)">-1.6</text><text x="0" y="94">塔ノ岳 09-28</text><rect x="340.0" y="86" width="85.4" height="8" fill="var(--ascent)" opacity=".85"/><text x="431" y="94" text-anchor="start" fill="var(--sub)">+6.6</text><text x="0" y="106">塔ノ岳 10-11</text><rect x="300.8" y="98" width="39.2" height="8" fill="var(--ascent)" opacity=".85"/><text x="295" y="106" text-anchor="end" fill="var(--sub)">-3.0</text><text x="0" y="118">黒戸尾根 D1</text><rect x="271.7" y="110" width="68.3" height="8" fill="var(--ascent)" opacity=".85"/><text x="266" y="118" text-anchor="end" fill="var(--sub)">-5.3</text><text x="0" y="130">黒戸尾根 D2</text><rect x="242.7" y="122" width="97.3" height="8" fill="var(--ascent)" opacity=".85"/><text x="237" y="130" text-anchor="end" fill="var(--sub)">-7.5</text><text x="0" y="142">丹沢主脈</text><rect x="340.0" y="134" width="111.2" height="8" fill="var(--ascent)" opacity=".85"/><text x="457" y="142" text-anchor="start" fill="var(--sub)">+8.6</text><text x="0" y="154">白峰三山 D1</text><rect x="340.0" y="146" width="64.6" height="8" fill="var(--ascent)" opacity=".85"/><text x="411" y="154" text-anchor="start" fill="var(--sub)">+5.0</text><text x="0" y="166">白峰三山 D2</text><rect x="301.9" y="158" width="38.1" height="8" fill="var(--ascent)" opacity=".85"/><text x="296" y="166" text-anchor="end" fill="var(--sub)">-2.9</text><text x="0" y="178">火打 D1</text><rect x="340.0" y="170" width="102.9" height="8" fill="var(--ascent)" opacity=".85"/><text x="449" y="178" text-anchor="start" fill="var(--sub)">+7.9</text><text x="0" y="190">火打 D2</text><rect x="242.3" y="182" width="97.7" height="8" fill="var(--ascent)" opacity=".85"/><text x="237" y="190" text-anchor="end" fill="var(--sub)">-7.5</text><text x="0" y="202">雲ノ平 D1</text><rect x="340.0" y="194" width="104.2" height="8" fill="var(--ascent)" opacity=".85"/><text x="450" y="202" text-anchor="start" fill="var(--sub)">+8.0</text><text x="0" y="214">雲ノ平 D2</text><rect x="296.6" y="206" width="43.4" height="8" fill="var(--ascent)" opacity=".85"/><text x="291" y="214" text-anchor="end" fill="var(--sub)">-3.3</text><text x="0" y="226">雲ノ平 D3</text><rect x="252.5" y="218" width="87.5" height="8" fill="var(--ascent)" opacity=".85"/><text x="247" y="226" text-anchor="end" fill="var(--sub)">-6.7</text><text x="0" y="238">雲ノ平 D4</text><rect x="235.0" y="230" width="105.0" height="8" fill="var(--ascent)" opacity=".85"/><text x="230" y="238" text-anchor="end" fill="var(--sub)">-8.1</text><text x="0" y="250">雲ノ平 D5</text><rect x="262.0" y="242" width="78.0" height="8" fill="var(--ascent)" opacity=".85"/><text x="257" y="250" text-anchor="end" fill="var(--sub)">-6.0</text><text x="0" y="262">八ヶ岳</text><rect x="335.5" y="254" width="4.5" height="8" fill="var(--ascent)" opacity=".85"/><text x="330" y="262" text-anchor="end" fill="var(--sub)">-0.3</text><text x="0" y="274">塔ノ岳 2022</text><rect x="305.3" y="266" width="34.7" height="8" fill="var(--descent)" opacity=".85"/><text x="300" y="274" text-anchor="end" fill="var(--sub)">-2.7</text><text x="0" y="286">八ヶ岳 2022</text><rect x="133.0" y="278" width="207.0" height="8" fill="var(--descent)" opacity=".85"/><text x="128" y="286" text-anchor="end" fill="var(--sub)">-15.9</text><text x="0" y="298">奥秩父 2022 D1</text><rect x="314.9" y="290" width="25.1" height="8" fill="var(--descent)" opacity=".85"/><text x="309" y="298" text-anchor="end" fill="var(--sub)">-1.9</text><text x="0" y="310">奥秩父 2022 D3</text><rect x="270.7" y="302" width="69.3" height="8" fill="var(--descent)" opacity=".85"/><text x="265" y="310" text-anchor="end" fill="var(--sub)">-5.3</text><text x="0" y="322">友人 丹沢主脈</text><rect x="262.7" y="314" width="77.3" height="8" fill="var(--third)" opacity=".85"/><text x="257" y="322" text-anchor="end" fill="var(--sub)">-5.9</text><text x="0" y="334">友人 黒戸 D1</text><rect x="340.0" y="326" width="9.3" height="8" fill="var(--third)" opacity=".85"/><text x="355" y="334" text-anchor="start" fill="var(--sub)">+0.7</text><text x="0" y="346">友人 黒戸 D2</text><rect x="197.5" y="338" width="142.5" height="8" fill="var(--third)" opacity=".85"/><text x="192" y="346" text-anchor="end" fill="var(--sub)">-11.0</text><text x="0" y="358">友人 南ア D1</text><rect x="165.3" y="350" width="174.7" height="8" fill="var(--third)" opacity=".85"/><text x="160" y="358" text-anchor="end" fill="var(--sub)">-13.4</text><text x="0" y="370">友人 南ア D2</text><rect x="340.0" y="362" width="21.6" height="8" fill="var(--third)" opacity=".85"/><text x="368" y="370" text-anchor="start" fill="var(--sub)">+1.7</text><text x="0" y="382">友人 南ア D3</text><rect x="319.9" y="374" width="20.1" height="8" fill="var(--third)" opacity=".85"/><text x="314" y="382" text-anchor="end" fill="var(--sub)">-1.5</text><text x="0" y="394">友人 南ア D4</text><rect x="282.2" y="386" width="57.8" height="8" fill="var(--third)" opacity=".85"/><text x="277" y="394" text-anchor="end" fill="var(--sub)">-4.4</text><text x="0" y="406">友人 南ア D5</text><rect x="333.8" y="398" width="6.2" height="8" fill="var(--third)" opacity=".85"/><text x="328" y="406" text-anchor="end" fill="var(--sub)">-0.5</text></g></svg></div>
+    <p class="swipe">← 横にスクロールできます</p>
+    <figcaption><span style="color:var(--ascent)">■</span> 作者 2025-26（71kg・VO₂max 43）　<span style="color:var(--descent)">■</span> 作者 2022（68kg・VO₂max 53）　<span style="color:var(--third)">■</span> 友人（40kg・VO₂max 53）。右がモデルの遅すぎ、左が速すぎ。33 日のうち 21 日が ±6 % 以内。</figcaption>
+  </figure>
+  <div class="callout"><b>±4 % は体力の日差で説明がつく。</b>同じ塔ノ岳を同じ人が登っても、9 月は 561 m/h、11 月は 517 m/h。VO₂max にして 3.4 の差がある。単独の山行に ±3 % の一致を求めることに意味はなく、これを誤差の下限として持っている。人ごとの内訳は 作者 2025-26 が 5.18 %、作者 2022 が 6.46 %、友人が 4.90 %。</div>
+</section>
+
+<!-- 09 -->
+<section>
+  <h2><span class="num">09</span>定数はどこから来たか</h2>
+  <div class="h2rule"></div>
+  <p>定数は、文献値か、作者の実測から決めている。<strong>例外は印を付けて明示する。</strong>手を使う区間の 0.10 m/s は同じ 32 日から測った値で、検証を兼ねない。発汗まわりには、文献で確かめきれていない<span class="kari">仮置き</span>の値が残っている。</p>
+  <div class="tblwrap">
+  <table class="tbl">
+    <thead><tr><th>定数</th><th>値</th><th>出所</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="3">時間・心拍・燃料</td></tr>
+      <tr><td>筋効率（求心性）</td><td>0.25</td><td>作者が前提として固定。C の傾き 4.00 はこの逆数</td></tr>
+      <tr><td>平坦のコスト C</td><td>3.38 J/(kg·m)</td><td>VO₂max・筋効率・心拍 58/190 を固定すると塔ノ岳の登りから 3.40 と一意に解ける（差 0.6 %）</td></tr>
+      <tr><td>VO₂max</td><td>43 mL/kg/分</td><td>心拍 128 以上の実測 3 本からの逆算（42.9 / 41.8 / 43.2）</td></tr>
+      <tr><td>安静時代謝</td><td>3.5 mL/kg/分</td><td>1 MET（ACSM）</td></tr>
+      <tr><td>高所の伝達率</td><td>0.60</td><td>Wehrlin &amp; Hallén 2006（−6.3 %/1000 m）と標準大気から一意</td></tr>
+      <tr><td>下りの脚の比</td><td>1.358</td><td>作者の実測の中央値 330 W（1.24）は疲れた脚で測った値なので、その日の損傷因子の平均 0.913 で割って疲れていない脚の値に</td></tr>
+      <tr><td>CP / W′</td><td>0.60 / 0.20 h</td><td>作者の経験則「80 % なら 1 時間、70 % なら 2 時間」</td></tr>
+      <tr><td>登りの強度の変調</td><td>φ の傾き 0.55</td><td>心拍つきの実測 4 ルート。指定ペースが 0.55〜0.70 とばらばらでも同じ形が出る</td></tr>
+      <tr><td>休憩中の心拍</td><td>0.55 ／ 75 秒</td><td>作者の実測の休憩 10 回。直前の心拍からの上昇のうち残る割合（0.48〜0.81）と、下がる速さの時定数。歩行中に心拍が下がるときも同じ時定数</td></tr>
+      <tr><td>手を使う区間<span class="kari">同じ32日</span></td><td>0.10 m/s</td><td>記録の欠落 282 区間の沿面速度（勾配帯ごとに 0.064〜0.139 に収まる）</td></tr>
+      <tr><td>グリコーゲン容量（筋）</td><td>29 g/kg 筋</td><td>Bussau 2002</td></tr>
+      <tr><td>グリコーゲン容量（肝）</td><td>400 mmol/L</td><td>肝の容積は Urata 1995（<code>706.2 × BSA + 2.4</code>、日本人 96 例の CT）。作者で 85.7 g</td></tr>
+      <tr><td>遠心性損傷の溜まり方</td><td>1.709×10⁻⁴ /m</td><td>Maeo 2017（勾配 −28 %・40 分・体重の 10 % の荷物で、下り歩行に慣れた群の膝伸展筋力 −9.9 %）</td></tr>
+      <tr><td>遠心性損傷の回復</td><td>τ = 72 h</td><td>Clarkson 1992</td></tr>
+      <tr><td>歩行の上限の基準の荷物</td><td>10.4 kg</td><td>歩行の上限 1.06 m/s を決めた作者の 9 ルートの荷物の平均</td></tr>
+      <tr><td>糖新生</td><td>0.15 g/分</td><td>Ahlborg 1974 / Wahren 1971。乳酸由来の再循環（Cori 回路）は正味の糖ではないため除く</td></tr>
+      <tr><td>脂肪のエネルギー</td><td>7700 kcal/kg</td><td>Wishnofsky 1958</td></tr>
+      <tr><td>下りスピード</td><td>100 %</td><td>作者の実測が基準。<strong>利用者が自分の実績に合わせる入力</strong>で、較正した定数ではない</td></tr>
+      <tr class="grp"><td colspan="3">熱と発汗</td></tr>
+      <tr><td>深部体温の上昇</td><td>0.145 ℃/(W/kg)</td><td>Jay 2011、Cramer &amp; Jay 2014・2015 の直腸温の上昇 5 点。熱産生を体重あたりで見ると VO₂max や体格が違ってもそろう</td></tr>
+      <tr><td>深部体温の基準</td><td>36.8 ℃</td><td>安静時直腸温（Coombs 2015）。目標の基準と、下がるときの下限を兼ねる</td></tr>
+      <tr><td>運動中の皮膚温</td><td>32.5 + 0.4 ΔT</td><td>Greenhaff &amp; Clough 1989（22.5 ℃ で 32.5 ℃）、Kenefick 2010（気温 10 ℃ で約 4 ℃）。どちらも薄着の実験</td></tr>
+      <tr><td>皮膚の蒸発効率</td><td>1 − 0.33 w²</td><td>Candas 1979（濡れ率とともに 1.0 → 0.74、全身が濡れて 0.67）。二乗の形は仮定</td></tr>
+      <tr><td>生地での蒸発</td><td>R_外/(R_内+R_外)</td><td>Havenith 2013（外側で蒸発するほど有効な潜熱が下がる、−28〜−62 %）。抵抗の比で配る形は Claude の導出</td></tr>
+      <tr><td>ルイス比</td><td>16.5 K/kPa</td><td>標準値。蒸発の係数は歩行で約 99 W/m²/kPa となり、Kamon 1978 の薄着の実測 109 と近い</td></tr>
+      <tr><td>放射<span class="kari">仮置き</span></td><td>ε 0.95 ／ 0.72</td><td>皮膚・衣服の放射率と有効放射面積の比。教科書値</td></tr>
+      <tr><td>自然対流の下限</td><td>5.0 W/m²/K</td><td>人体の自然対流の標準式（2.38 × ΔT<sup>0.25</sup>、約 4.6）とほぼ合う</td></tr>
+      <tr><td>外気の流れ</td><td>0.5 m/s</td><td>無風の日はまれなので、常にこの流れがあるとする（0.5〜1 m/s のうち効きの小さいほう）</td></tr>
+      <tr><td>日射の吸収・受光<span class="kari">仮置き</span></td><td>0.7 ／ 0.3</td><td>人体熱モデルの標準値。Nielsen 1990 では白と黒の服の差は小さい</td></tr>
+      <tr><td>森林限界<span class="kari">仮置き</span></td><td>2500 m</td><td>樹林の中は日射の 1 割。GPX に樹林の情報が無く、ルートごとの設定もできないので標高で決める（作者の判断）</td></tr>
+      <tr><td>天気の値</td><td>600 ／ 300 W/m²</td><td>ERA5 の山行日の実データ（雲の少ない日 518〜757、曇り 312〜318）</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- 10 -->
+<section>
+  <h2><span class="num">10</span>まだ解けていないこと</h2>
+  <div class="h2rule"></div>
+  <div class="cards">
+    <div class="card">
+      <h5>暑さ・日射でペースが落ちない</h5>
+      <p>体温は 37.5〜38.3 ℃ で釣り合い、上がり続ける日が無いので、暑さは所要時間に効かない。人は暑さや強い日射で自分からペースを落とす（Tucker 2004、Otani 2018）が、まだ入れていない。</p>
+    </div>
+    <div class="card">
+      <h5>寒い日に汗を多く出す・晴れた高山の実測が無い</h5>
+      <p>気温 8〜9 ℃ の平地でモデルは汗を実測の数倍に出す（07 の下の囲み）。寒い日に体から逃げる熱が足りていない。晴れた高山の日の実測も無い。標高で樹林かどうかを決めるので、低い山や平地の開けた道、丹沢の稜線は樹林として扱われる。日なたの割合を入れると平地では多めに出る（日射の係数か、風で冷える分の欠落）。呼気での熱の損失と、服を着た分の皮膚温も入っていない。</p>
+    </div>
+    <div class="card">
+      <h5>心拍のずれ（登りと下り）</h5>
+      <p>心拍つきの 5 ルートすべてで、登りの心拍がモデルのほうが +6〜+14 bpm 高く、下りは低い。脱水による心拍のドリフト（体重の 1 % あたり 3〜4 bpm）は入っておらず、塔ノ岳の下りでは平均 +3 前後にあたる。入れるには、飲む量の入力が要る。</p>
+    </div>
+    <div class="card">
+      <h5>疲労の回復の作り直し</h5>
+      <p>今は CP を下回ると、歩いていても眠っていても同じ時定数 15 時間で戻る。回復の速さを CP からの距離で決め、速い成分と遅い成分の 2 つの時定数に分け、夜を活動と睡眠に分ける。率が未較正なので、心拍と一緒に決める。</p>
+    </div>
+    <div class="card">
+      <h5>道の性格が標高で表せない</h5>
+      <p>大倉尾根は「1.40 の道」で、急な階段 5 区間ではさらに速い。丹沢主脈の稜線は 3 回とも −13 %。慣れた区間を指定する仕組みは、計画画面と一緒に考える。</p>
+    </div>
+  </div>
+
+  <h3>意図して入れていないもの</h3>
+  <ul class="plain">
+    <li><strong>急登に入ったときの心拍の遅れ</strong> ― 0〜30 秒で約 3 bpm、1 分でほぼ消える。所要時間への影響は数秒の水準</li>
+    <li><strong>下りの速さと VO₂max の連動</strong> ― 実測では連動しない（同じ人が体力のピークだった年のほうが、下りはむしろ遅い）。下りの速さは利用者が「下りスピード」で合わせる</li>
+    <li><strong>その日の実際の風速</strong> ― 樹林や地形でどれだけ弱まるかを決める根拠がないので、一定の 0.5 m/s とする</li>
+    <li><strong>GPS の標高ノイズの平滑化</strong> ― 平滑化の幅に物理的な根拠がない</li>
+  </ul>
+</section>
+
+<!-- 11 -->
+<section id="refs">
+  <h2><span class="num">11</span>参考文献</h2>
+  <div class="h2rule"></div>
+  <h3>速度と心拍（02・04）</h3>
+  <ol class="refs">
+    <li><span class="ra">Wehrlin JP, Hallén J (2006)</span> Linear decrease in VO₂max and performance with increasing altitude in endurance athletes. <i>Eur J Appl Physiol 96:404–412</i>. <a href="https://doi.org/10.1007/s00421-005-0081-9">doi:10.1007/s00421-005-0081-9</a><span class="ru">高所の伝達率 0.60（−6.3 %/1000 m）</span></li>
+    <li><span class="ra">American College of Sports Medicine</span> ACSM&#x27;s Guidelines for Exercise Testing and Prescription. <i>Wolters Kluwer</i>.<span class="ru">安静時代謝 1 MET = 3.5 mL/kg/分</span></li>
+  </ol>
+  <h3>燃料（05）</h3>
+  <ol class="refs">
+    <li><span class="ra">Bussau VA, Fairchild TJ, Rao A, Steele P, Fournier PA (2002)</span> Carbohydrate loading in human muscle: an improved 1 day protocol. <i>Eur J Appl Physiol 87:290–295</i>. <a href="https://doi.org/10.1007/s00421-002-0621-5">doi:10.1007/s00421-002-0621-5</a><span class="ru">筋グリコーゲンの容量</span></li>
+    <li><span class="ra">Urata K, Kawasaki S, Matsunami H, et al. (1995)</span> Calculation of child and adult standard liver volume for liver transplantation. <i>Hepatology 21:1317–1321</i>. <a href="https://doi.org/10.1002/hep.1840210515">doi:10.1002/hep.1840210515</a><span class="ru">標準肝容積 706.2 × BSA + 2.4</span></li>
+    <li><span class="ra">Gonzalez JT, Fuchs CJ, Smith FE, et al. (2015)</span> Ingestion of glucose or sucrose prevents liver but not muscle glycogen depletion during prolonged endurance-type exercise in trained cyclists. <i>Am J Physiol Endocrinol Metab 309:E1032–E1039</i>. <a href="https://doi.org/10.1152/ajpendo.00376.2015">doi:10.1152/ajpendo.00376.2015</a><span class="ru">13C-MRS による肝・筋グリコーゲン</span></li>
+    <li><span class="ra">Hannon SC, Henthorn L, Vadher J, et al. (2026)</span> Application of 13C MRS demonstrates carbohydrate feeding spares muscle but not liver glycogen utilization during high-intensity interval exercise. <i>Am J Physiol Endocrinol Metab 331:E320–E334</i>. <a href="https://doi.org/10.1152/ajpendo.00139.2026">doi:10.1152/ajpendo.00139.2026</a><span class="ru">60 g の糖で筋は約 40 % 節約、肝は変わらない</span></li>
+    <li><span class="ra">Ahlborg G, Felig P, Hagenfeldt L, Hendler R, Wahren J (1974)</span> Substrate turnover during prolonged exercise in man. <i>J Clin Invest 53:1080–1090</i>. <a href="https://doi.org/10.1172/JCI107645">doi:10.1172/JCI107645</a><span class="ru">糖新生</span></li>
+    <li><span class="ra">Wahren J, Felig P, Ahlborg G, Jorfeldt L (1971)</span> Glucose metabolism during leg exercise in man. <i>J Clin Invest 50:2715–2725</i>. <a href="https://doi.org/10.1172/JCI106772">doi:10.1172/JCI106772</a><span class="ru">糖新生</span></li>
+    <li><span class="ra">Wishnofsky M (1958)</span> Caloric equivalents of gained or lost weight. <i>Am J Clin Nutr 6:542–546</i>. <a href="https://doi.org/10.1093/ajcn/6.5.542">doi:10.1093/ajcn/6.5.542</a><span class="ru">脂肪 7700 kcal/kg</span></li>
+  </ol>
+  <h3>疲労（06）</h3>
+  <ol class="refs">
+    <li><span class="ra">Carroll TJ, Taylor JL, Gandevia SC (2017)</span> Recovery of central and peripheral neuromuscular fatigue after exercise. <i>J Appl Physiol 122:1068–1076</i>. <a href="https://doi.org/10.1152/japplphysiol.00775.2016">doi:10.1152/japplphysiol.00775.2016</a><span class="ru">回復の速い成分と遅い成分</span></li>
+    <li><span class="ra">Blacker SD, Fallowfield JL, Bilzon JLJ, Willems MET (2010)</span> Neuromuscular function following prolonged load carriage on level and downhill gradients. <i>Aviat Space Environ Med 81:745–753</i>. <a href="https://doi.org/10.3357/asem.2659.2010">doi:10.3357/asem.2659.2010</a><span class="ru">CP より軽い歩行でも疲労が溜まる</span></li>
+    <li><span class="ra">Clarkson PM, Nosaka K, Braun B (1992)</span> Muscle function after exercise-induced muscle damage and rapid adaptation. <i>Med Sci Sports Exerc 24:512–520</i>.<span class="ru">遠心性損傷の回復</span></li>
+    <li><span class="ra">Maeo S, Yamamoto M, Kanehisa H, Nosaka K (2017)</span> Prevention of downhill walking-induced muscle damage by non-damaging downhill walking. <i>PLoS One 12:e0173909</i>. <a href="https://doi.org/10.1371/journal.pone.0173909">doi:10.1371/journal.pone.0173909</a><span class="ru">遠心性損傷の溜まり方の係数</span></li>
+  </ol>
+  <h3>熱と発汗（07）</h3>
+  <ol class="refs">
+    <li><span class="ra">Jay O, Bain AR, Deren TM, Sacheli M, Cramer MN (2011)</span> Large differences in peak oxygen uptake do not independently alter changes in core temperature and sweating during exercise. <i>Am J Physiol Regul Integr Comp Physiol 301:R832–R841</i>. <a href="https://doi.org/10.1152/ajpregu.00257.2011">doi:10.1152/ajpregu.00257.2011</a><span class="ru">深部体温は熱産生で決まる</span></li>
+    <li><span class="ra">Cramer MN, Jay O (2014)</span> Selecting the correct exercise intensity for unbiased comparisons of thermoregulatory responses between groups of different mass and surface area. <i>J Appl Physiol 116:1123–1132</i>. <a href="https://doi.org/10.1152/japplphysiol.01312.2013">doi:10.1152/japplphysiol.01312.2013</a><span class="ru">熱産生を W/kg で見るとそろう</span></li>
+    <li><span class="ra">Cramer MN, Jay O (2015)</span> Explained variance in the thermoregulatory responses to exercise: the independent roles of biophysical and fitness/fatness-related factors. <i>J Appl Physiol 119:982–989</i>. <a href="https://doi.org/10.1152/japplphysiol.00281.2015">doi:10.1152/japplphysiol.00281.2015</a><span class="ru">深部体温の上昇 0.145 ℃/(W/kg)</span></li>
+    <li><span class="ra">Coombs GB, Cramer MN, Ravanelli NM, Morris NB, Jay O (2015)</span> Acute acetaminophen ingestion does not alter core temperature or sweating during exercise in hot-humid conditions. <i>Scand J Med Sci Sports 25(Suppl 1):96–103</i>. <a href="https://doi.org/10.1111/sms.12336">doi:10.1111/sms.12336</a><span class="ru">安静時直腸温 36.8 ℃</span></li>
+    <li><span class="ra">Greenhaff PL, Clough PJ (1989)</span> Predictors of sweat loss in man during prolonged exercise. <i>Eur J Appl Physiol 58:348–352</i>. <a href="https://doi.org/10.1007/BF00643508">doi:10.1007/BF00643508</a><span class="ru">運動中の皮膚温 32.5 ℃（22.5 ℃）</span></li>
+    <li><span class="ra">Kenefick RW, Cheuvront SN, Palombo LJ, Ely BR, Sawka MN (2010)</span> Skin temperature modifies the impact of hypohydration on aerobic performance. <i>J Appl Physiol 109:79–86</i>. <a href="https://doi.org/10.1152/japplphysiol.00135.2010">doi:10.1152/japplphysiol.00135.2010</a><span class="ru">皮膚温は気温 10 ℃ で約 4 ℃</span></li>
+    <li><span class="ra">Candas V, Libert JP, Vogt JJ (1979)</span> Human skin wettedness and evaporative efficiency of sweating. <i>J Appl Physiol 46:522–528</i>. <a href="https://doi.org/10.1152/jappl.1979.46.3.522">doi:10.1152/jappl.1979.46.3.522</a><span class="ru">皮膚の蒸発効率</span></li>
+    <li><span class="ra">Havenith G, Bröde P, den Hartog E, et al. (2013)</span> Evaporative cooling: effective latent heat of evaporation in relation to evaporation distance from the skin. <i>J Appl Physiol 114:778–785</i>. <a href="https://doi.org/10.1152/japplphysiol.01271.2012">doi:10.1152/japplphysiol.01271.2012</a><span class="ru">生地で蒸発した汗の冷却の効き</span></li>
+    <li><span class="ra">Kamon E, Avellini B, Krajewski J (1978)</span> Physiological and biophysical limits to work in the heat for clothed men and women. <i>J Appl Physiol 44:918–925</i>. <a href="https://doi.org/10.1152/jappl.1978.44.6.918">doi:10.1152/jappl.1978.44.6.918</a><span class="ru">蒸発の熱伝達係数の実測</span></li>
+    <li><span class="ra">Nielsen B (1990)</span> Solar heat load: heat balance during exercise in clothed subjects. <i>Eur J Appl Physiol 60:452–456</i>. <a href="https://doi.org/10.1007/BF00705036">doi:10.1007/BF00705036</a><span class="ru">服を着たときの日射</span></li>
+    <li><span class="ra">Churchill SW, Bernstein M (1977)</span> A correlating equation for forced convection from gases and liquids to a circular cylinder in crossflow. <i>J Heat Transfer 99:300–306</i>. <a href="https://doi.org/10.1115/1.3450685">doi:10.1115/1.3450685</a><span class="ru">対流の熱伝達係数</span></li>
+    <li><span class="ra">Du Bois D, Du Bois EF (1916)</span> A formula to estimate the approximate surface area if height and weight be known. <i>Arch Intern Med 17:863–871</i>.<span class="ru">体表面積</span></li>
+    <li><span class="ra">Hersbach H, Bell B, Berrisford P, et al. (2020)</span> The ERA5 global reanalysis. <i>Q J R Meteorol Soc 146:1999–2049</i>. <a href="https://doi.org/10.1002/qj.3803">doi:10.1002/qj.3803</a><span class="ru">検証に使う気温・湿度・日射（Open-Meteo の ERA5 アーカイブ経由）</span></li>
+  </ol>
+  <h3>比較に使った目安（05・07）</h3>
+  <ol class="refs">
+    <li><span class="ra">山本正嘉 (2016)</span> 登山の運動生理学とトレーニング学. <i>東京新聞</i>.<span class="ru">脱水量 = 体重 × 行動時間 × 5</span></li>
+    <li><span class="ra">山本正嘉</span> ルート定数による登山のエネルギー消費量の式（YAMAP の消費カロリーの計算に採用）.<span class="ru">(1.8 × 時間 + 0.3 × 距離 + 10.0 × 上り + 0.6 × 下り) × (体重 + 装備)</span></li>
+  </ol>
+  <h3>まだ入れていない現象（10）</h3>
+  <ol class="refs">
+    <li><span class="ra">Tucker R, Rauch L, Harley YXR, Noakes TD (2004)</span> Impaired exercise performance in the heat is associated with an anticipatory reduction in skeletal muscle recruitment. <i>Pflugers Arch 448:422–430</i>. <a href="https://doi.org/10.1007/s00424-004-1267-4">doi:10.1007/s00424-004-1267-4</a><span class="ru">暑さで先回りしてペースを落とす</span></li>
+    <li><span class="ra">Otani H, Kaya M, Tamaki A, Goto H, Maughan RJ (2018)</span> Exposure to high solar radiation reduces self-regulated exercise intensity in the heat outdoors. <i>Physiol Behav 199:191–199</i>. <a href="https://doi.org/10.1016/j.physbeh.2018.11.029">doi:10.1016/j.physbeh.2018.11.029</a><span class="ru">強い日射で自分からペースを落とす</span></li>
+    <li><span class="ra">Montain SJ, Coyle EF (1992)</span> Influence of graded dehydration on hyperthermia and cardiovascular drift during exercise. <i>J Appl Physiol 73:1340–1350</i>. <a href="https://doi.org/10.1152/jappl.1992.73.4.1340">doi:10.1152/jappl.1992.73.4.1340</a><span class="ru">心拍のドリフトは脱水の量に比例する</span></li>
+    <li><span class="ra">Heaps CL, González-Alonso J, Coyle EF (1994)</span> Hypohydration causes cardiovascular drift without reducing blood volume. <i>Int J Sports Med 15:74–79</i>. <a href="https://doi.org/10.1055/s-2007-1021023">doi:10.1055/s-2007-1021023</a><span class="ru">脱水 0.9 % で +10、2.8 % で +18 bpm</span></li>
+  </ol>
+</section>
+<footer>
+  tozan01 ― 登山エネルギー消費シミュレーション ／ 概要版、2026-12-22 時点（配布版 v31）<br>
+  計算コアは純 Python。アプリは PWA + Pyodide で端末内計算（圏外で動く）。
+</footer>
+
+</div>
+
+</body></html>
