@@ -452,7 +452,7 @@ VO₂max(高度) = VO₂max × [ 1 − <span class="k">0.60</span> × (1 − P_O
     <figcaption>既定の 60 % ではおよそ半々。85 % では 85 % が糖になる。グリコーゲンの容量は体格から出す。筋は 筋量 × 29 g/kg、肝は<strong>体表面積から</strong>（標準肝容積 × 満タンの濃度 400 mmol/L）。作者で筋 3242 ＋ 肝 343 = 3584 kcal。</figcaption>
   </figure>
   <div class="callout"><b>摂った糖はどこへ行くか。</b>吸収した糖は、まず<strong>その区間で取り崩した分を取り崩した比率のまま戻す</strong>（使った分の穴埋め）。余った分は<strong>筋の空きへ</strong>入り、筋が満タンのときだけ肝へ回る。13C-MRS の実測では、運動中に摂った糖は筋へ行き、肝は貯め直されない（60 g/h で筋は約 40 % 節約されるが、肝はプラセボと同じだけ減る）。</div>
-  <div class="callout"><b>しゃりばて。</b>肝グリコーゲンが空になり、かつ吸収中の糖も無いとき、出せるパワーの天井が「脂肪で回せる上限＋吸収中の糖」まで落ちる。行動食を持たない場合、強度 0.7 なら 2.0 時間、0.6 なら 3.1 時間でしゃりばてが起きる。既定の補給（歩行 150 分ごとに 15 分・250 kcal）なら起きない。朝食を抜いた想定で、歩き始めの肝グリコーゲンを満タンの 10〜30 % にしても起きない（塔ノ岳・蛭ヶ岳・丹沢主脈・甲州アルプス、強度 0.6 と 0.7 で確認）。肝グリコーゲンは途中で空になるが、60 分ごとの行動食の糖を吸収している間は条件を満たさないため。</div>
+  <div class="callout"><b>しゃりばて。</b>肝グリコーゲンが空になり、血糖として出せる量（糖新生＋吸収中の糖）が使う量に届かないとき、出せるパワーの天井が「脂肪で回せる上限＋吸収中の糖」まで落ちる。運動中に糖新生で作られた糖は肝に貯まらず、血糖としてそのまま使われる。糖の消費のうち血糖が担う割合は 0.24（van Loon 2001）。しゃりばてになったら、その場でおにぎり 1 個とドーナツくらい（430 kcal）を食べて 10 分休む。検証の 35 日では、行動食もまとまった補給もとらないと 10 日で起き、早い日は歩き始めて 2.4 時間だった。既定の補給なら起きたのは 3 日で、いずれも長い日か強度の高い日。</div>
 
   <h3>1 日の消費エネルギー</h3>
   <p>登山でよく使われる山本正嘉（鹿屋体育大学）のコース定数の式と並べた。モデルは、区間ごとの代謝（酸素の供給可能量を上限）に、休憩を含む全時間の安静時代謝を足したもの。</p>
@@ -612,7 +612,8 @@ T_深部 += (H − Q_乾 + Q_日) × Δt / 熱容量       <span class="c">下�
       <tr><td>遠心性損傷の溜まり方</td><td>1.709×10⁻⁴ /m</td><td>Maeo 2017（勾配 −28 %・40 分・体重の 10 % の荷物で、下り歩行に慣れた群の膝伸展筋力 −9.9 %）</td></tr>
       <tr><td>遠心性損傷の回復</td><td>τ = 72 h</td><td>Clarkson 1992</td></tr>
       <tr><td>歩行の上限の基準の荷物</td><td>10.4 kg</td><td>歩行の上限 1.06 m/s を決めた作者の 9 ルートの荷物の平均</td></tr>
-      <tr><td>糖新生</td><td>0.15 g/分</td><td>Ahlborg 1974 / Wahren 1971。乳酸由来の再循環（Cori 回路）は正味の糖ではないため除く</td></tr>
+      <tr><td>糖新生</td><td>0.15 g/分</td><td>Ahlborg 1974 / Wahren 1971。乳酸由来の再循環（Cori 回路）は正味の糖ではないため除く。肝には貯めず、血糖の需要に充てる</td></tr>
+      <tr><td>糖のうち血糖が担う割合</td><td>0.24</td><td>van Loon 2001 表 2（44・57・72 % VO₂max で 0.23・0.25・0.23）</td></tr>
       <tr><td>脂肪のエネルギー</td><td>7700 kcal/kg</td><td>Wishnofsky 1958</td></tr>
       <tr><td>下りスピード</td><td>100 %</td><td>作者の実測が基準。<strong>利用者が自分の実績に合わせる入力</strong>で、較正した定数ではない</td></tr>
       <tr class="grp"><td colspan="3">熱と発汗</td></tr>
@@ -687,6 +688,7 @@ T_深部 += (H − Q_乾 + Q_日) × Δt / 熱容量       <span class="c">下�
     <li><span class="ra">Hannon SC, Henthorn L, Vadher J, et al. (2026)</span> Application of 13C MRS demonstrates carbohydrate feeding spares muscle but not liver glycogen utilization during high-intensity interval exercise. <i>Am J Physiol Endocrinol Metab 331:E320–E334</i>. <a href="https://doi.org/10.1152/ajpendo.00139.2026">doi:10.1152/ajpendo.00139.2026</a><span class="ru">60 g の糖で筋は約 40 % 節約、肝は変わらない</span></li>
     <li><span class="ra">Ahlborg G, Felig P, Hagenfeldt L, Hendler R, Wahren J (1974)</span> Substrate turnover during prolonged exercise in man. <i>J Clin Invest 53:1080–1090</i>. <a href="https://doi.org/10.1172/JCI107645">doi:10.1172/JCI107645</a><span class="ru">糖新生</span></li>
     <li><span class="ra">Wahren J, Felig P, Ahlborg G, Jorfeldt L (1971)</span> Glucose metabolism during leg exercise in man. <i>J Clin Invest 50:2715–2725</i>. <a href="https://doi.org/10.1172/JCI106772">doi:10.1172/JCI106772</a><span class="ru">糖新生</span></li>
+    <li><span class="ra">van Loon LJC, Greenhaff PL, Constantin-Teodosiu D, Saris WHM, Wagenmakers AJM (2001)</span> The effects of increasing exercise intensity on muscle fuel utilisation in humans. <i>J Physiol 536:295–304</i>. <a href="https://doi.org/10.1111/j.1469-7793.2001.00295.x">doi:10.1111/j.1469-7793.2001.00295.x</a><span class="ru">糖のうち血糖が担う割合 0.24</span></li>
     <li><span class="ra">Wishnofsky M (1958)</span> Caloric equivalents of gained or lost weight. <i>Am J Clin Nutr 6:542–546</i>. <a href="https://doi.org/10.1093/ajcn/6.5.542">doi:10.1093/ajcn/6.5.542</a><span class="ru">脂肪 7700 kcal/kg</span></li>
   </ol>
   <h3>疲労（06）</h3>
@@ -726,7 +728,7 @@ T_深部 += (H − Q_乾 + Q_日) × Δt / 熱容量       <span class="c">下�
   </ol>
 </section>
 <footer>
-  tozan01 ― 登山エネルギー消費シミュレーション ／ 概要版、2026-12-22 時点（配布版 v32）<br>
+  tozan01 ― 登山エネルギー消費シミュレーション ／ 概要版、2026-12-28 時点（配布版 v33）<br>
   計算コアは純 Python。アプリは PWA + Pyodide で端末内計算（圏外で動く）。
 </footer>
 
