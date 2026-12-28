@@ -51,7 +51,10 @@ p{margin:0 0 14px}
 .note{font-size:13.5px; color:var(--sub)}
 strong{font-weight:700}
 code{font-family:"IBM Plex Mono",monospace; font-size:13px}
-.eq{font-family:"IBM Plex Mono",monospace; font-size:13px; line-height:1.95; background:var(--card); border:1px solid var(--rule); border-left:3px solid var(--ascent); border-radius:3px; padding:14px 16px; margin:0 0 16px; overflow-x:auto; white-space:pre; color:var(--ink)}
+.eq{font-family:"IBM Plex Mono",monospace; font-size:13px; line-height:1.95; background:var(--card); border:1px solid var(--rule); border-left:3px solid var(--ascent); border-radius:3px; padding:14px 16px; margin:0 0 16px; overflow-x:auto; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink)}
+.tbl.gloss{min-width:0}
+.tbl.gloss td:first-child{white-space:nowrap; color:var(--ascent); vertical-align:top; padding-right:12px}
+.tbl.gloss td:nth-child(2){white-space:normal; font-family:inherit; color:var(--ink)}
 .eq .c{color:var(--graphite)}
 .eq .k{color:var(--ascent)}
 .io{display:grid; grid-template-columns:1fr; gap:14px; margin:0}
@@ -194,13 +197,34 @@ footer{margin-top:52px; padding-top:20px; border-top:1px solid var(--rule); font
     </tbody>
   </table>
   </div>
+  <p class="swipe">← 横にスクロールできます</p>
+  <h3>用語の説明</h3>
+  <table class="tbl gloss">
+    <tbody>
+      <tr><td>VO₂max</td><td>最大酸素摂取量。1 分間に体重 1 kg あたり取り込める酸素の最大量（mL/kg/分）で、持久的な体力の指標</td></tr>
+      <tr><td>%HRR</td><td>心拍予備量に対する割合。(心拍 − 安静時心拍) ÷ (最大心拍 − 安静時心拍) で、安静時が 0 %、最大が 100 %</td></tr>
+      <tr><td>CP ・ W′</td><td>CP は長時間出し続けられる強度の上限（このモデルでは VO₂max の 60 %）。W′ は CP を超えて使える余力の量</td></tr>
+      <tr><td>MET</td><td>安静に座っているときの代謝量を 1 とする単位。1 MET は酸素 3.5 mL/kg/分</td></tr>
+      <tr><td>筋効率</td><td>筋が使ったエネルギーのうち、体を持ち上げたり進めたりする仕事になる割合。残りは熱になる</td></tr>
+      <tr><td>求心性収縮 ・ 遠心性収縮</td><td>筋が縮みながら力を出すのが求心性（登り）、伸ばされながら力を出してブレーキをかけるのが遠心性（下り）</td></tr>
+      <tr><td>遠心性損傷 ・ 損傷因子</td><td>下りのブレーキで筋に起きる微小な傷み。損傷因子は、その傷みの分だけ下りの脚の上限を下げる係数で、傷みが無ければ 1</td></tr>
+      <tr><td>心拍のドリフト</td><td>同じペースで歩き続けても、脱水や体温の上昇で心拍がじわじわ上がっていく現象</td></tr>
+      <tr><td>吸気酸素分圧</td><td>吸い込む空気の中の酸素の圧力。標高が上がると下がる</td></tr>
+      <tr><td>酸素解離曲線</td><td>血液中の酸素の圧力と、赤血球が運ぶ酸素の割合（動脈血の飽和度）の関係。圧力が高い側では平らになる</td></tr>
+      <tr><td>13C-MRS</td><td>磁気共鳴の装置で、筋や肝のグリコーゲンの量を体の外から測る方法</td></tr>
+      <tr><td>プラセボ</td><td>比べるために与える、効く成分を含まないもの（ここでは糖を含まない飲み物）</td></tr>
+      <tr><td>糖新生 ・ Cori 回路</td><td>糖新生は、肝が糖以外の材料（グリセロールやアミノ酸など）から糖を作ること。Cori 回路は、筋で出た乳酸を肝が糖に戻す再循環で、糖の正味の増加にはならない</td></tr>
+      <tr><td>ERA5</td><td>欧州中期予報センターの気象再解析データ。過去の気温・湿度・日射を地点ごとに推定した値</td></tr>
+      <tr><td>仮置き</td><td>文献で確かめきれていない値を、暫定的に置いているもの（09 で印を付けたもの）</td></tr>
+    </tbody>
+  </table>
 </section>
 
 <!-- 01 -->
 <section>
   <h2><span class="num">01</span>入力と出力</h2>
   <div class="h2rule"></div>
-  <p><strong>GPX の実測時刻は使っていない。</strong>日付の区切りと時刻の表示にしか参照しない。所要時間はモデルが出す予測値である。これがこのアプリの価値の源で、だから入力に実測時刻を要求しない設計にしている。</p>
+  <p><strong>GPX の実測時刻は使っていない。</strong>日付の区切りと時刻の表示にしか参照しない。所要時間はモデルが出す予測値である。この点がアプリの価値の源なので、入力に実測時刻を求めない設計にしている。</p>
   <div class="io">
     <div class="box">
       <h4>Input</h4>
@@ -211,7 +235,7 @@ footer{margin-top:52px; padding-top:20px; border-top:1px solid var(--rule); font
         <li>VO₂max<span>43 mL/kg/分</span></li>
         <li>ザック<span>6 kg</span></li>
         <li>強度<span>VO₂max の 60 %</span></li>
-        <li>行動中の平均気温<span>登山口の標高で。標高で補正</span></li>
+        <li>行動中の平均気温<span>登山口での値。標高差で補正</span></li>
         <li>下りスピード<span>100 %（50〜150）</span></li>
         <li>天気（詳細設定）<span>晴れ ／ 曇り</span></li>
         <li>出発日（任意）<span>日ごと・毎時の気温と湿度を取得</span></li>
@@ -226,7 +250,7 @@ footer{margin-top:52px; padding-top:20px; border-top:1px solid var(--rule); font
         <li>グリコーゲン残量<span>筋／肝</span></li>
         <li>発汗量・深部体温</li>
         <li>局所の筋疲労<span>大腿／脹脛／体幹</span></li>
-        <li>しゃりばての発火</li>
+        <li>しゃりばてが起きるか</li>
       </ul>
     </div>
   </div>
@@ -242,7 +266,7 @@ footer{margin-top:52px; padding-top:20px; border-top:1px solid var(--rule); font
   <div class="eq"><span class="c">// 区間（GPX の点と点の間）の速度。dz/dx = 標高差 ÷ 水平距離（0.20 は勾配 20 %）</span>
 v = min( <span class="k">v_有酸素</span>, <span class="k">v_歩行</span>, <span class="k">v_下りの脚</span> )</div>
 
-  <p>さらに登りでは、<strong>目標の強度そのものが勾配で上下する</strong>。人は急登に入っても速度を落としきらずに心拍を上げて頑張り、緩い登りでは力を抜く。心拍の実測から戻した強度は、指定ペースが 0.55〜0.70 とばらばらの4ルートで同じ形を示した。</p>
+  <p>さらに登りでは、<strong>目標の強度そのものが勾配で上下する</strong>。人は急登に入っても速度を落としきらずに心拍を上げて頑張り、緩い登りでは力を抜く。心拍の実測から逆算した強度は、指定ペースが 0.55〜0.70 とばらばらの 4 ルートで同じ形を示した。</p>
 
   <div class="eq"><span class="c">// 登りだけ、目標強度に掛ける倍率</span>
 φ(dz/dx) = 1 + <span class="k">0.55</span> × (dz/dx − <span class="k">0.20</span>)      <span class="c">0.85 ≤ φ ≤ 1.10、平坦と下りは φ = 1</span>
@@ -298,12 +322,13 @@ v = min( <span class="k">v_有酸素</span>, <span class="k">v_歩行</span>, <s
 v_有酸素 = (P_VO2max × 強度 × φ(dz/dx) − P_安静) / (C(dz/dx) × 質量)
          = (1063 × 0.60 × φ − 87) W / (C × 77 kg)      <span class="c">質量 = 体重 + ザック</span>
 
-<span class="c">// ② 歩行で出せる速度 ― 歩容そのものの上限。標高が上がると路面が悪くなる</span>
+<span class="c">// ② 歩行で出せる速度 ― 歩きで出せる速さの上限。標高が上がると路面が悪くなる</span>
 v_歩行 = 1.06 m/s × (体重 + 10.4) / (体重 + ザック) / terrain_factor
         <span class="c">荷物が軽いほど速い（基準の荷物 10.4 kg）。terrain_factor は 1800 m まで 1.0 → 3200 m で 2.0</span>
 
 <span class="c">// ③ 下りの脚 ― 受け止められる負の機械パワーから鉛直速度の上限</span>
 P_受け止め = 強度 × <span class="k">1.358</span> × 筋効率 × P_VO2max × 損傷因子 = 217 W（疲れていない脚）
+        <span class="c">損傷因子は下りで傷んだ筋の分だけ下がる係数（傷みが無ければ 1）</span>
 v_鉛直 ≤ P_受け止め / (質量 × g × terrain_factor)
 
 <span class="c">// ②に掛かる利用者の設定（下りだけ）。100% が作者の下りの速さ</span>
@@ -315,7 +340,7 @@ v_沿面 ≤ <span class="k">0.10</span> m/s       <span class="c">区間は GPX
 
 <span class="c">// 急な階段をいなして重力を前への推進力に変える技術（内部の値、既定 1.0）</span>
 C の傾きの項 1.54·|dz/dx| を f_急 で割り、③ の P_受け止め に f_急 を掛ける</div>
-  <p class="note">山行アプリは水平速度でしか「動いている」を判定しないので、手を使って登っている間は記録が切れる。欠落 1091 件のうち普通の歩行速度だったのは 3 件だけで、GPS の受信不良ではない。急な下りの技術は、歩き慣れた道の急な階段で、脚で受け止める分を前への推進に変える歩き方を表す。作者が 70 回歩いた大倉尾根では 1.2（検証ハーネスで塔ノ岳だけに与える）。</p>
+  <p class="note">山行アプリは水平速度でしか「動いている」を判定しないので、手を使って登っている間は記録が切れる。欠落 1091 件のうち普通の歩行速度だったのは 3 件だけで、GPS の受信不良ではない。急な下りの技術は、歩き慣れた道の急な階段で、脚で受け止める分を前への推進に変える歩き方を表す。作者が 70 回歩いた大倉尾根では 1.2（検証用のプログラムで塔ノ岳だけに与える）。</p>
 </section>
 
 <!-- 03 -->
@@ -375,7 +400,7 @@ k = 0.0714 <span class="c">… 水平移動ぶんの等価勾配</span>
   <div class="h2rule"></div>
   <p>酸素摂取量と心拍を、<strong>安静点を通る直線</strong>で結ぶ。下端は安静時の心拍と酸素摂取量、上端は最大心拍と本人の VO₂max × 体重。</p>
   <div class="eq">HR = HR_安静 + (HR_max − HR_安静) × (VO₂ − VO₂_安静) / (VO₂max − VO₂_安静)
-   = 58 + (190 − 58) × %HRR
+   = 58 + (190 − 58) × %HRR      <span class="c">58 は安静時、190 は最大の心拍。%HRR は 00 の「用語の説明」を参照</span>
 
 <span class="c">// 休憩中 ― 直前の心拍から決まる値へ、時定数 75 秒で下がる（歩行中に心拍が下がるときも同じ 75 秒）</span>
 HR_休憩 = HR_安静 + <span class="k">0.55</span> × (休憩直前の HR − HR_安静)
@@ -426,17 +451,17 @@ VO₂max(高度) = VO₂max × [ 1 − <span class="k">0.60</span> × (1 − P_O
     <p class="swipe">← 横にスクロールできます</p>
     <figcaption>既定の 60 % ではおよそ半々。85 % では 85 % が糖になる。グリコーゲンの容量は体格から出す。筋は 筋量 × 29 g/kg、肝は<strong>体表面積から</strong>（標準肝容積 × 満タンの濃度 400 mmol/L）。作者で筋 3242 ＋ 肝 343 = 3584 kcal。</figcaption>
   </figure>
-  <div class="callout"><b>摂った糖はどこへ行くか。</b>吸収した糖は、まず<strong>その区間で取り崩した分を取り崩した比率のまま戻す</strong>（需要の肩代わり）。余った分は<strong>筋の空きへ</strong>入り、筋が満タンのときだけ肝へ回る。13C-MRS の実測では、運動中に摂った糖は筋へ行き、肝は貯め直されない（60 g/h で筋は約 40 % 節約されるが、肝はプラセボと同じだけ減る）。</div>
-  <div class="callout"><b>しゃりばて。</b>肝グリコーゲンが空になり、かつ吸収中の糖も無いとき、出せるパワーの天井が「脂肪で回せる上限＋吸収中の糖」まで落ちる。行動食を持たない場合、強度 0.7 なら 2.0 時間、0.6 なら 3.1 時間で発火する。既定の補給（歩行 150 分ごとに 15 分・250 kcal）なら発火しない。朝食を抜くと届く。</div>
+  <div class="callout"><b>摂った糖はどこへ行くか。</b>吸収した糖は、まず<strong>その区間で取り崩した分を取り崩した比率のまま戻す</strong>（使った分の穴埋め）。余った分は<strong>筋の空きへ</strong>入り、筋が満タンのときだけ肝へ回る。13C-MRS の実測では、運動中に摂った糖は筋へ行き、肝は貯め直されない（60 g/h で筋は約 40 % 節約されるが、肝はプラセボと同じだけ減る）。</div>
+  <div class="callout"><b>しゃりばて。</b>肝グリコーゲンが空になり、かつ吸収中の糖も無いとき、出せるパワーの天井が「脂肪で回せる上限＋吸収中の糖」まで落ちる。行動食を持たない場合、強度 0.7 なら 2.0 時間、0.6 なら 3.1 時間でしゃりばてが起きる。既定の補給（歩行 150 分ごとに 15 分・250 kcal）なら起きない。朝食を抜いた想定で、歩き始めの肝グリコーゲンを満タンの 10〜30 % にしても起きない（塔ノ岳・蛭ヶ岳・丹沢主脈・甲州アルプス、強度 0.6 と 0.7 で確認）。肝グリコーゲンは途中で空になるが、60 分ごとの行動食の糖を吸収している間は条件を満たさないため。</div>
 
   <h3>1 日の消費エネルギー</h3>
-  <p>登山でよく使われる山本正嘉（鹿屋体育大学）のルート定数の式と並べた。モデルは、区間ごとの代謝（酸素の供給可能量を上限）に、休憩を含む全時間の安静時代謝を足したもの。</p>
-  <div class="eq">山本式（kcal） = (1.8 × 活動時間 + 0.3 × 距離 + 10.0 × 上り + 0.6 × 下り) × (体重 + 装備)
+  <p>登山でよく使われる山本正嘉（鹿屋体育大学）のコース定数の式と並べた。モデルは、区間ごとの代謝（酸素の供給可能量を上限）に、休憩を含む全時間の安静時代謝を足したもの。</p>
+  <div class="eq">山本式（kcal） = (1.8 × 行動時間 + 0.3 × 距離 + 10.0 × 上り + 0.6 × 下り) × (体重 + 装備)
              <span class="c">時間 h、距離・上り・下り km、重さ kg</span></div>
   <figure>
     <div class="scroll"><svg viewBox="0 0 700 358" role="img" aria-label="モデルと山本式の1日の消費エネルギー"><g class="tick" text-anchor="middle"><line class="gridline" x1="200" y1="8" x2="200" y2="322"/><text x="200" y="338">0</text><line class="gridline" x1="285" y1="8" x2="285" y2="322"/><text x="285" y="338">1000</text><line class="gridline" x1="370" y1="8" x2="370" y2="322"/><text x="370" y="338">2000</text><line class="gridline" x1="455" y1="8" x2="455" y2="322"/><text x="455" y="338">3000</text><line class="gridline" x1="540" y1="8" x2="540" y2="322"/><text x="540" y="338">4000</text><line class="gridline" x1="625" y1="8" x2="625" y2="322"/><text x="625" y="338">5000</text></g><text class="alab" x="412" y="354" text-anchor="middle">kcal / 日</text><line class="axis" x1="200" y1="8" x2="200" y2="322"/><g class="blab"><text x="0" y="30">塔ノ岳 10-11</text><rect x="200" y="16" width="207.1" height="10" fill="var(--ascent)"/><text x="413" y="25" fill="var(--sub)">2436</text><rect x="200" y="28" width="172.2" height="10" fill="var(--graphite)" opacity=".6"/><text x="378" y="37" fill="var(--sub)">2026</text><text x="0" y="64">塔ノ岳 11-30</text><rect x="200" y="50" width="202.2" height="10" fill="var(--ascent)"/><text x="408" y="59" fill="var(--sub)">2378</text><rect x="200" y="62" width="166.1" height="10" fill="var(--graphite)" opacity=".6"/><text x="372" y="71" fill="var(--sub)">1954</text><text x="0" y="98">蛭ヶ岳</text><rect x="200" y="84" width="394.5" height="10" fill="var(--ascent)"/><text x="601" y="93" fill="var(--sub)">4641</text><rect x="200" y="96" width="310.9" height="10" fill="var(--graphite)" opacity=".6"/><text x="517" y="105" fill="var(--sub)">3658</text><text x="0" y="132">黒戸尾根 D2</text><rect x="200" y="118" width="252.9" height="10" fill="var(--ascent)"/><text x="459" y="127" fill="var(--sub)">2976</text><rect x="200" y="130" width="210.2" height="10" fill="var(--graphite)" opacity=".6"/><text x="416" y="139" fill="var(--sub)">2473</text><text x="0" y="166">白峰三山 D2</text><rect x="200" y="152" width="364.0" height="10" fill="var(--ascent)"/><text x="570" y="161" fill="var(--sub)">4282</text><rect x="200" y="164" width="267.0" height="10" fill="var(--graphite)" opacity=".6"/><text x="473" y="173" fill="var(--sub)">3141</text><text x="0" y="200">火打 D2</text><rect x="200" y="186" width="292.7" height="10" fill="var(--ascent)"/><text x="499" y="195" fill="var(--sub)">3443</text><rect x="200" y="198" width="230.7" height="10" fill="var(--graphite)" opacity=".6"/><text x="437" y="207" fill="var(--sub)">2715</text><text x="0" y="234">雲ノ平 D2</text><rect x="200" y="220" width="258.4" height="10" fill="var(--ascent)"/><text x="464" y="229" fill="var(--sub)">3040</text><rect x="200" y="232" width="213.1" height="10" fill="var(--graphite)" opacity=".6"/><text x="419" y="241" fill="var(--sub)">2507</text><text x="0" y="268">雲ノ平 D3</text><rect x="200" y="254" width="291.8" height="10" fill="var(--ascent)"/><text x="498" y="263" fill="var(--sub)">3433</text><rect x="200" y="266" width="261.8" height="10" fill="var(--graphite)" opacity=".6"/><text x="468" y="275" fill="var(--sub)">3079</text><text x="0" y="302">八ヶ岳</text><rect x="200" y="288" width="354.7" height="10" fill="var(--ascent)"/><text x="561" y="297" fill="var(--sub)">4173</text><rect x="200" y="300" width="283.2" height="10" fill="var(--graphite)" opacity=".6"/><text x="489" y="309" fill="var(--sub)">3332</text></g></svg></div>
     <p class="swipe">← 横にスクロールできます</p>
-    <figcaption>各日の上の <span style="color:var(--ascent)">■</span> が<strong>モデル</strong>、下の <span style="color:var(--graphite)">■</span> が<strong>山本式</strong>（活動時間は実測の総時間、距離・上り・下りは同じ GPX から）。全 33 日でモデルは山本式の 0.92〜1.56 倍（中央値 1.24 倍）。差が大きいのは平坦や緩い道の多い日で、平坦のコスト 3.38 J/(kg·m) が効く。急登が中心の日はほぼ同じになる（いちばん近いのは黒戸尾根 D1）。消費エネルギーの実測は無い。</figcaption>
+    <figcaption>各日の上の <span style="color:var(--ascent)">■</span> が<strong>モデル</strong>、下の <span style="color:var(--graphite)">■</span> が<strong>山本式</strong>（行動時間は実測の総時間、距離・上り・下りは同じ GPX から）。全 33 日でモデルは山本式の 0.92〜1.56 倍（中央値 1.24 倍）。差が大きいのは平坦や緩い道の多い日で、平坦のコスト 3.38 J/(kg·m) が効く。急登が中心の日はほぼ同じになる（いちばん近いのは黒戸尾根 D1）。消費エネルギーの実測は無い。</figcaption>
   </figure>
 </section>
 
@@ -452,7 +477,7 @@ VO₂max(高度) = VO₂max × [ 1 − <span class="k">0.60</span> × (1 − P_O
     <div class="card"><h5>グリコーゲン枯渇</h5><p>部位ごとの残量が減ると出力が落ちる。全身の平均ではなく、実際に使っている筋群の残量で見る。</p><span class="tag h">心拍・燃料・発汗に効く</span></div>
   </div>
   <p class="note" style="margin-top:16px">高強度疲労の回復は作り直す予定。今は CP を下回った瞬間に、眠っているときと同じ速さで戻る。実際の回復には数分で戻る速い成分と、数時間〜数日かかる遅い成分があり（Carroll ら 2017）、回復の速さは CP をどれだけ下回るかで変わるはずで、CP より軽い歩行でも疲労は溜まる（Blacker ら 2010）。夜はログ終了〜18 時と出発前 1 時間 30 分を軽い活動、その間を睡眠として分ける（作者の判断）。</p>
-  <p class="note" style="margin-top:12px">下の二つは所要時間には現れない。8 時間・強度 0.6 以下の日には、筋が疲れても歩けるペースに自分で落としているため、出るのは翌日と心拍のほうである。熱中症予防の観点では中核なので、モデルから外さない。</p>
+  <p class="note" style="margin-top:12px">高強度疲労とグリコーゲン枯渇の二つは所要時間には現れない。8 時間・強度 0.6 以下の日には、筋が疲れても歩けるペースに自分で落としているため、出るのは翌日と心拍のほうである。熱中症予防の観点では中核なので、モデルから外さない。</p>
 </section>
 
 <!-- 07 -->
@@ -510,12 +535,12 @@ h_c ： 歩く速さと風 <span class="k">0.5</span> m/s を √(v² + 0.5²) �
 h_r = 4 ε σ (A_r/A_D) T̄³ ≒ <span class="k">4</span> W/m²/K
 
 <span class="c">// 気温・湿度 ― 登山口の値から標高差で補正（100 m で 0.65 ℃）。アプリで出発日を入れて取得すると、</span>
-<span class="c">//   日ごとの出発地点の値（5 日以内は予報、それより先は過去 10 年の同じ時期の平均）を、</span>
-<span class="c">//   区間の時刻で毎時の値を内挿して使う。1 日の汗の合計は平均気温と 0.3〜0.4 % しか違わないが、</span>
+<span class="c">//   日ごと・毎時の出発地点の値（5 日以内は予報、それより先は過去 10 年の同じ時期の平均）を取得し、</span>
+<span class="c">//   区間の時刻に合わせて内挿して使う。1 日の汗の合計は平均気温と 0.3〜0.4 % しか違わないが、</span>
 <span class="c">//   地点ごとの区間の汗が朝は多め・昼は少なめに出るのを防ぐ</span>
 
 <span class="c">// 日射 ― 詳細設定の天気（晴れ 600 ／ 曇り 300 W/m²）。森林限界 2500 m より上で効く</span>
-Q_日 = 0.7 × 0.3 × 体表面積 × 日射 × 空の開け方 × R_外/(R_内 + R_外)
+Q_日 = 0.7 × 0.3 × 体表面積 × 日射 × 空が見えている割合 × R_外/(R_内 + R_外)
 
 <span class="c">// 深部体温 ― 熱産生（W/kg）で決まる目標まで上がり、超えた分を汗にする</span>
 T_目標 = <span class="k">36.8</span> + <span class="k">0.145</span> × (H − P_安静) / 体重
@@ -531,7 +556,7 @@ T_深部 += (H − Q_乾 + Q_日) × Δt / 熱容量       <span class="c">下�
   <figure>
     <div class="scroll"><svg viewBox="0 0 700 358" role="img" aria-label="モデルの汗の量と山本式の脱水量"><g class="tick" text-anchor="middle"><line class="gridline" x1="200" y1="8" x2="200" y2="322"/><text x="200" y="338">0</text><line class="gridline" x1="280" y1="8" x2="280" y2="322"/><text x="280" y="338">1</text><line class="gridline" x1="360" y1="8" x2="360" y2="322"/><text x="360" y="338">2</text><line class="gridline" x1="440" y1="8" x2="440" y2="322"/><text x="440" y="338">3</text><line class="gridline" x1="520" y1="8" x2="520" y2="322"/><text x="520" y="338">4</text><line class="gridline" x1="600" y1="8" x2="600" y2="322"/><text x="600" y="338">5</text></g><text class="alab" x="400" y="354" text-anchor="middle">L（kg）/ 日</text><line class="axis" x1="200" y1="8" x2="200" y2="322"/><g class="blab"><rect x="392.0" y="13" width="32.0" height="27" fill="var(--descent-fill)" stroke="var(--descent)" stroke-width="1"/><text x="0" y="30">塔ノ岳 10-11（実測あり）</text><rect x="200" y="16" width="193.4" height="10" fill="var(--ascent)"/><text x="399" y="25" fill="var(--sub)">2.42</text><rect x="200" y="28" width="130.5" height="10" fill="var(--graphite)" opacity=".6"/><text x="336" y="37" fill="var(--sub)">1.63</text><text x="0" y="64">塔ノ岳 11-30</text><rect x="200" y="50" width="140.1" height="10" fill="var(--ascent)"/><text x="346" y="59" fill="var(--sub)">1.75</text><rect x="200" y="62" width="120.3" height="10" fill="var(--graphite)" opacity=".6"/><text x="326" y="71" fill="var(--sub)">1.50</text><text x="0" y="98">蛭ヶ岳</text><rect x="200" y="84" width="379.3" height="10" fill="var(--ascent)"/><text x="585" y="93" fill="var(--sub)">4.74</text><rect x="200" y="96" width="246.1" height="10" fill="var(--graphite)" opacity=".6"/><text x="452" y="105" fill="var(--sub)">3.08</text><text x="0" y="132">黒戸尾根 D2</text><rect x="200" y="118" width="233.0" height="10" fill="var(--ascent)"/><text x="439" y="127" fill="var(--sub)">2.91</text><rect x="200" y="130" width="275.8" height="10" fill="var(--graphite)" opacity=".6"/><text x="482" y="139" fill="var(--sub)">3.45</text><text x="0" y="166">白峰三山 D2</text><rect x="200" y="152" width="390.0" height="10" fill="var(--ascent)"/><text x="596" y="161" fill="var(--sub)">4.88</text><rect x="200" y="164" width="348.8" height="10" fill="var(--graphite)" opacity=".6"/><text x="555" y="173" fill="var(--sub)">4.36</text><text x="0" y="200">火打 D2（熱中症）</text><rect x="200" y="186" width="267.6" height="10" fill="var(--ascent)"/><text x="474" y="195" fill="var(--sub)">3.35</text><rect x="200" y="198" width="262.2" height="10" fill="var(--graphite)" opacity=".6"/><text x="468" y="207" fill="var(--sub)">3.28</text><text x="0" y="234">雲ノ平 D2</text><rect x="200" y="220" width="257.1" height="10" fill="var(--ascent)"/><text x="463" y="229" fill="var(--sub)">3.21</text><rect x="200" y="232" width="244.6" height="10" fill="var(--graphite)" opacity=".6"/><text x="451" y="241" fill="var(--sub)">3.06</text><text x="0" y="268">雲ノ平 D3（熱中症）</text><rect x="200" y="254" width="272.5" height="10" fill="var(--ascent)"/><text x="478" y="263" fill="var(--sub)">3.41</text><rect x="200" y="266" width="333.6" height="10" fill="var(--graphite)" opacity=".6"/><text x="540" y="275" fill="var(--sub)">4.17</text><text x="0" y="302">八ヶ岳</text><rect x="200" y="288" width="366.7" height="10" fill="var(--ascent)"/><text x="573" y="297" fill="var(--sub)">4.58</text><rect x="200" y="300" width="290.5" height="10" fill="var(--graphite)" opacity=".6"/><text x="496" y="309" fill="var(--sub)">3.63</text></g></svg></div>
     <p class="swipe">← 横にスクロールできます</p>
-    <figcaption>各日の上の <span style="color:var(--ascent)">■</span> が<strong>モデル</strong>の汗の量（検証ハーネス。気温・湿度・日射は ERA5 の実データ）、下の <span style="color:var(--graphite)">■</span> が<strong>山本式</strong>（行動時間は実測の総時間、体重は人ごと）。青い帯は塔ノ岳 10-11 の実測（体重 −1.6 kg・飲水 1.1 L・食事 0.33 kg、呼気の水分と燃焼の分を引いて約 2.6 kg、幅 ±0.2）。この日はモデル 2.42、山本式 1.63。山本式は気温・湿度・日射・歩く速さを含まないので、晴れた夏の高山と涼しい日の樹林帯が同じ値になる。モデルは森林限界を越える晴れた日に多く、長い縦走日で休憩の長い日には山本式のほうが多い。</figcaption>
+    <figcaption>各日の上の <span style="color:var(--ascent)">■</span> が<strong>モデル</strong>の汗の量（検証用のプログラム。気温・湿度・日射は ERA5 の実データ）、下の <span style="color:var(--graphite)">■</span> が<strong>山本式</strong>（行動時間は実測の総時間、体重は人ごと）。青い帯は塔ノ岳 10-11 の実測（体重 −1.6 kg・飲水 1.1 L・食事 0.33 kg、呼気の水分と燃焼の分を引いて約 2.6 kg、幅 ±0.2）。この日はモデル 2.42、山本式 1.63。山本式は気温・湿度・日射・歩く速さを含まないので、晴れた夏の高山と涼しい日の樹林帯が同じ値になる。モデルは森林限界を越える晴れた日に多く、長い縦走日で休憩の長い日には山本式のほうが多い。</figcaption>
   </figure>
 
   <div class="callout"><b>汗の実測は平地 4 件と山 1 件。</b>体重の変化・飲水・食事から、呼気の水分と燃焼で出ていった分を引いて汗を推定した（この差し引きは推定で、測った量ではない）。暖かい日は合う。平地の鵠沼往復（約 17 km、いずれも森林限界より下の「樹林の中」扱い）は 9/27（22〜24 ℃）推定 1.23〜1.5 kg に対しモデル 1.42、10/3（19〜23 ℃）1.5 kg に 1.35、12/5（16〜17 ℃）約 1.2 kg に 1.19。山では塔ノ岳 10-11（20.6 ℃・快晴）約 2.6 kg に 2.42。<b>寒い日は合わない。</b>12/13（8〜9 ℃・曇り・風 3 m/s）は推定 約 0.15 kg に対しモデル 0.85 kg、心拍も実測 96 に対しモデル 115 で、熱を作りすぎているか、逃がす熱が足りていない（11/29 の 9〜14 ℃ の長い歩きも同じ向き）。原因は分けられておらず、モデルはまだ変えていない。<b>必要なのは、寒い日の記録と、晴れた日に森林限界より上を歩いた日の前後の体重と飲水量。</b></div>
@@ -566,7 +591,7 @@ T_深部 += (H − Q_乾 + Q_日) × Δt / 熱容量       <span class="c">下�
 <section>
   <h2><span class="num">09</span>定数はどこから来たか</h2>
   <div class="h2rule"></div>
-  <p>定数は、文献値か、作者の実測から決めている。<strong>例外は印を付けて明示する。</strong>手を使う区間の 0.10 m/s は同じ 32 日から測った値で、検証を兼ねない。発汗まわりには、文献で確かめきれていない<span class="kari">仮置き</span>の値が残っている。</p>
+  <p>定数は、文献値か、作者の実測から決めている。<strong>例外は印を付けて明示する。</strong>手を使う区間の 0.10 m/s は、塔ノ岳 10-11 を加える前の検証 32 日から測った値で、検証を兼ねない。発汗まわりには、文献で確かめきれていない<span class="kari">仮置き</span>の値が残っている。</p>
   <div class="tblwrap">
   <table class="tbl">
     <thead><tr><th>定数</th><th>値</th><th>出所</th></tr></thead>
@@ -606,6 +631,7 @@ T_深部 += (H − Q_乾 + Q_日) × Δt / 熱容量       <span class="c">下�
     </tbody>
   </table>
   </div>
+  <p class="swipe">← 横にスクロールできます</p>
 </section>
 
 <!-- 10 -->
@@ -623,7 +649,7 @@ T_深部 += (H − Q_乾 + Q_日) × Δt / 熱容量       <span class="c">下�
     </div>
     <div class="card">
       <h5>心拍のずれ（登りと下り）</h5>
-      <p>心拍つきの 5 ルートすべてで、登りの心拍がモデルのほうが +6〜+14 bpm 高く、下りは低い。脱水による心拍のドリフト（体重の 1 % あたり 3〜4 bpm）は入っておらず、塔ノ岳の下りでは平均 +3 前後にあたる。入れるには、飲む量の入力が要る。</p>
+      <p>心拍つきの 6 ルートで、登りの心拍はモデルのほうが高い（+0.5〜+15.6 bpm）。下りでモデルが低いのは塔ノ岳 11-30（−6.3）だけで、ほかは +5〜+8 高いか、ほぼ同じ。脱水による心拍のドリフト（体重の 1 % あたり 3〜4 bpm）は入っておらず、塔ノ岳の下りでは平均 +3 前後にあたる。入れるには、飲む量の入力が要る。</p>
     </div>
     <div class="card">
       <h5>疲労の回復の作り直し</h5>
@@ -689,7 +715,7 @@ T_深部 += (H − Q_乾 + Q_日) × Δt / 熱容量       <span class="c">下�
   <h3>比較に使った目安（05・07）</h3>
   <ol class="refs">
     <li><span class="ra">山本正嘉 (2016)</span> 登山の運動生理学とトレーニング学. <i>東京新聞</i>.<span class="ru">脱水量 = 体重 × 行動時間 × 5</span></li>
-    <li><span class="ra">山本正嘉</span> ルート定数による登山のエネルギー消費量の式（YAMAP の消費カロリーの計算に採用）.<span class="ru">(1.8 × 時間 + 0.3 × 距離 + 10.0 × 上り + 0.6 × 下り) × (体重 + 装備)</span></li>
+    <li><span class="ra">山本正嘉</span> コース定数による登山のエネルギー消費量の式（YAMAP の消費カロリーの計算に採用）.<span class="ru">(1.8 × 時間 + 0.3 × 距離 + 10.0 × 上り + 0.6 × 下り) × (体重 + 装備)</span></li>
   </ol>
   <h3>まだ入れていない現象（10）</h3>
   <ol class="refs">
@@ -700,7 +726,7 @@ T_深部 += (H − Q_乾 + Q_日) × Δt / 熱容量       <span class="c">下�
   </ol>
 </section>
 <footer>
-  tozan01 ― 登山エネルギー消費シミュレーション ／ 概要版、2026-12-22 時点（配布版 v31）<br>
+  tozan01 ― 登山エネルギー消費シミュレーション ／ 概要版、2026-12-22 時点（配布版 v32）<br>
   計算コアは純 Python。アプリは PWA + Pyodide で端末内計算（圏外で動く）。
 </footer>
 
