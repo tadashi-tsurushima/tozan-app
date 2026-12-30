@@ -276,6 +276,7 @@ async function boot() {
     formSpecFn.destroy();
 
     buildForm(formFields);
+    migrateOldDefaults();
     applyDefaultsToForm(loadCustomDefaults());
     restoreFormValues();
 
@@ -420,6 +421,28 @@ function showFieldErrors(errors) {
       if (input) input.classList.add("err");
     }
   }
+}
+
+// 既定値を変えた版に上げたとき、端末に残っている「前の既定値のまま」の保存値を
+// 1回だけ捨てて、新しい既定値を効かせる。自分で別の値に変えていた項目は残す。
+// 自動保存の値と「現在の値を規定値に設定」の値の両方が対象。
+const DEFAULTS_MIGRATED_KEY = "tozan_defaults_migrated";
+const OLD_DEFAULTS_V33 = { liver_fill_ratio_init: 0.5, meal_interval_minutes: 150 };
+
+function migrateOldDefaults() {
+  try {
+    if (localStorage.getItem(DEFAULTS_MIGRATED_KEY) === "v34") return;
+    for (const storageKey of [STORAGE_KEY, CUSTOM_DEFAULTS_KEY]) {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) continue;
+      const saved = JSON.parse(raw);
+      for (const [key, old] of Object.entries(OLD_DEFAULTS_V33)) {
+        if (Number(saved[key]) === old) delete saved[key];
+      }
+      localStorage.setItem(storageKey, JSON.stringify(saved));
+    }
+    localStorage.setItem(DEFAULTS_MIGRATED_KEY, "v34");
+  } catch (e) { /* 読めなければ何もしない */ }
 }
 
 function saveFormValues() {
@@ -1052,7 +1075,7 @@ function showDay(dayIndex) {
     [
       elevationBackdrop(s),
       // 部位別（A/B/C）は表示しない。全身合計と肝臓のみ（依頼者指定・2026-09-19、
-      // 肝臓は2026-09-22追加。しゃりばては肝が空になることで起きるため）。
+      // 肝臓は2026-09-22追加。しゃりばては肝が残り少なくなって起きるため）。
       { label: "全身", data: toPoints(s.elapsed_h, s.glycogen_kcal),
         borderColor: "#E98450", borderWidth: 3, yAxisID: "y" },
       // 大腿（部位A）。急登でも下りでも最初に減る部位で、多くの場合ここを見れば
@@ -1061,7 +1084,7 @@ function showDay(dayIndex) {
         borderColor: "#9B8CC7", borderWidth: 2, yAxisID: "y1",
         tooltipFormat: (v) => `大腿: ${v.toFixed(0)}%（${Math.round(v / 100 * thighCapacity())} kcal）` },
       // 肝臓は容量が全身（約3600kcal）とは桁が違うため、右の第2軸に置く。
-      // しゃりばて（Phase 4b-2）は肝が空になったときに起きるので、ゼロに近づく
+      // しゃりばては肝が残り約2割まで減ったときに起きるので（Step 7）、減っていく
       // 様子がグラフの高さいっぱいで読めるようにする（作者指定・2026-09-22）。
       // 軸は kcal ではなく容量に対する % にする（Phase 6-5、2026-09-23）。肝の容量は
       // 体表面積から決まり体格で変わる（作者 343 kcal、小柄な人は 278 kcal）ので、
@@ -1126,14 +1149,14 @@ function renderSupplyPlan(plan, days) {
     html += `</ul></div>`;
   }
 
-  // しゃりばて（肝が空かつ吸収なし。Phase 4b-2）の発火地点。上の警告（筋の
+  // しゃりばて（肝が満タンの約2割以下で、糖新生と吸収中の糖でも足りない。Step 7）の発火地点。上の警告（筋の
   // グリコーゲン枯渇）とは別の現象なので別枠で示す。
   if (plan.hypoglycemic && plan.hypoglycemic.length) {
     html += `<div class="warning-box"><b>しゃりばての警告</b><ul>`;
     for (const h of plan.hypoglycemic) {
       html += `<li>${dayLabel(days, h.day)} 出発${formatHM(h.elapsed_h)}後`
             + `（${fmtDist(h.distance_km)} / 標高${fmtEle(h.elevation_m)}）: `
-            + `血糖の供給源が尽き、出せる力が大きく落ちています。補給が必要です</li>`;
+            + `血糖を支える肝臓の糖が残り少なく、歩く速さが約1割落ちます。早めの補給が必要です</li>`;
     }
     html += `</ul></div>`;
   }
